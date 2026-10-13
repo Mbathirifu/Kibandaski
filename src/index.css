@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Cabinet Grotesk', 'Plus Jakarta Sans', sans-serif;
+  --color-sunset-gold: #f59e0b;
+  --color-sunset-orange: #ea580c;
+  --color-sunset-coral: #e11d48;
+  --color-sunset-dusk: #2e1065;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #faf7f5;
+}
+
+/* Sunset ambient gradients */
+.bg-sunset-gradient {
+  background: linear-gradient(135deg, #1f1124 0%, #3d1428 35%, #7c2d12 70%, #c2410c 100%);
+}
+
+.bg-sunset-card {
+  background: linear-gradient(135deg, #2b112c 0%, #4a1525 50%, #9a3412 100%);
+}
+
+.bg-sunset-golden {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 50%, #e11d48 100%);
+}
+
+.text-sunset-gradient {
+  background: linear-gradient(135deg, #fdba74 0%, #fb923c 40%, #f43f5e 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+

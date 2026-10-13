@@ -1,0 +1,6 @@
+{
+  "name": "Kibandaksi - Stylish & Affordable Campus & Pro Dining",
+  "description": "Stylish, budget-friendly gourmet street dining for uni students and young professionals with live menu updates, M-Pesa & Cash checkout, loyalty rewards, pickup map, offline mode, and private chef bookings with availability calendar and direct chat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
