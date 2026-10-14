@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Clock,
   CheckCircle2,
@@ -20,11 +20,28 @@ import {
   BellRing,
   BellOff,
   Timer,
+  TrendingUp,
+  BarChart3,
+  CalendarDays,
+  Wallet,
+  Utensils,
+  Filter,
 } from 'lucide-react';
 import { Order, OrderStatus } from '../types';
 import { sounds } from '../services/sound';
 import { notifications } from '../services/notifications';
 import { PostOrderFeedback } from './PostOrderFeedback';
+
+export interface MonthlyOrderGroup {
+  monthKey: string;
+  monthName: string;
+  orders: Order[];
+  totalSpent: number;
+  totalOrders: number;
+  totalMeals: number;
+  averageSpent: number;
+  totalPoints: number;
+}
 
 export interface ProgressStatusInfo {
   percentage: number;
@@ -159,6 +176,97 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
     () => notifications.getPermission()
   );
   const [testNotificationSent, setTestNotificationSent] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState<string>('all');
+  const [collapsedMonths, setCollapsedMonths] = useState<Record<string, boolean>>({});
+
+  // Group historical orders by month (sorted descending by month)
+  const monthlyGroups: MonthlyOrderGroup[] = useMemo(() => {
+    const groupsMap: Record<string, MonthlyOrderGroup> = {};
+
+    orders.forEach((ord) => {
+      const d = new Date(ord.createdAt);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const monthKey = `${year}-${month}`;
+      const monthName = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+      if (!groupsMap[monthKey]) {
+        groupsMap[monthKey] = {
+          monthKey,
+          monthName,
+          orders: [],
+          totalSpent: 0,
+          totalOrders: 0,
+          totalMeals: 0,
+          averageSpent: 0,
+          totalPoints: 0,
+        };
+      }
+
+      groupsMap[monthKey].orders.push(ord);
+      groupsMap[monthKey].totalSpent += ord.totalAmount;
+      groupsMap[monthKey].totalOrders += 1;
+      groupsMap[monthKey].totalMeals += ord.items.reduce((sum, item) => sum + item.quantity, 0);
+      groupsMap[monthKey].totalPoints += ord.pointsEarned || 0;
+    });
+
+    const sorted = Object.values(groupsMap).sort((a, b) => b.monthKey.localeCompare(a.monthKey));
+    sorted.forEach((grp) => {
+      grp.averageSpent = grp.totalOrders > 0 ? Math.round(grp.totalSpent / grp.totalOrders) : 0;
+      grp.orders.sort((a, b) => b.createdAt - a.createdAt);
+    });
+
+    return sorted;
+  }, [orders]);
+
+  // Overall metrics across all past orders
+  const overallMetrics = useMemo(() => {
+    const totalSpent = orders.reduce((sum, o) => sum + o.totalAmount, 0);
+    const totalOrders = orders.length;
+    const totalMeals = orders.reduce(
+      (sum, o) => sum + o.items.reduce((iSum, i) => iSum + i.quantity, 0),
+      0
+    );
+    const totalPoints = orders.reduce((sum, o) => sum + (o.pointsEarned || 0), 0);
+    const averageTicket = totalOrders > 0 ? Math.round(totalSpent / totalOrders) : 0;
+
+    return { totalSpent, totalOrders, totalMeals, totalPoints, averageTicket };
+  }, [orders]);
+
+  // Active metrics based on selected month filter
+  const activeMetrics = useMemo(() => {
+    if (selectedMonth === 'all') {
+      return overallMetrics;
+    }
+    const matched = monthlyGroups.find((g) => g.monthKey === selectedMonth);
+    if (!matched) return overallMetrics;
+    return {
+      totalSpent: matched.totalSpent,
+      totalOrders: matched.totalOrders,
+      totalMeals: matched.totalMeals,
+      totalPoints: matched.totalPoints,
+      averageTicket: matched.averageSpent,
+    };
+  }, [selectedMonth, monthlyGroups, overallMetrics]);
+
+  // Filtered monthly groups to render
+  const displayedGroups = useMemo(() => {
+    if (selectedMonth === 'all') return monthlyGroups;
+    return monthlyGroups.filter((g) => g.monthKey === selectedMonth);
+  }, [monthlyGroups, selectedMonth]);
+
+  const currentMonthKey = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  }, []);
+
+  const toggleMonthCollapse = (monthKey: string) => {
+    sounds.playTap();
+    setCollapsedMonths((prev) => ({
+      ...prev,
+      [monthKey]: !prev[monthKey],
+    }));
+  };
 
   const displayOrder = activeOrder || (orders.length > 0 ? orders[0] : null);
 
@@ -757,183 +865,463 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
           </div>
         )}
 
-        {/* Orders list */}
-        <div className="space-y-3">
-          {orders.map((ord) => {
-            const isReordered = reorderedOrderId === ord.id;
-            const isExpanded = !!expandedOrderIds[ord.id];
-            const itemCount = ord.items.reduce((acc, i) => acc + i.quantity, 0);
-
-            return (
-              <div
-                key={ord.id}
-                className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-2xs hover:shadow-xs transition-all"
-              >
-                {/* Main Card Header & Action Bar */}
-                <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-extrabold text-sm sm:text-base text-stone-900 font-display">
-                        Token #{ord.tokenNumber}
-                      </span>
-                      <span className="text-stone-300">·</span>
-                      <span className="text-xs text-stone-500 flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-stone-400" />
-                        {formatOrderDate(ord.createdAt)}
-                      </span>
-                      <span className="text-stone-300">·</span>
-                      <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                        {ord.paymentMethod === 'mpesa' ? 'M-Pesa Verified' : 'Cash at Counter'}
-                      </span>
-                      {ord.hasFeedback && ord.feedbackRating && (
-                        <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 flex items-center gap-1">
-                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                          <span>Rated {ord.feedbackRating}/5</span>
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2 text-xs text-stone-600">
-                      <span className="flex items-center gap-1 text-stone-500">
-                        <MapPin className="w-3 h-3 text-orange-500" />
-                        {ord.locationName}
-                      </span>
-                      <span className="text-stone-300">·</span>
-                      <span className="font-medium text-stone-700">
-                        {itemCount} meal{itemCount > 1 ? 's' : ''} (KES {ord.totalAmount})
-                      </span>
-                    </div>
-
-                    {/* Summary of dish names */}
-                    <p className="text-xs text-stone-500 line-clamp-1">
-                      {ord.items.map((i) => `${i.quantity}x ${i.menuItem.name}`).join(', ')}
-                    </p>
-                  </div>
-
-                  {/* Actions: Quick Reorder button & Details expand toggle */}
-                  <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => toggleOrderDetails(ord.id)}
-                      className="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
-                      title="View order meals"
-                    >
-                      <span>{isExpanded ? 'Hide' : 'Details'}</span>
-                      {isExpanded ? (
-                        <ChevronUp className="w-3.5 h-3.5" />
-                      ) : (
-                        <ChevronDown className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      data-testid="quick-reorder-btn"
-                      aria-label="Quick Reorder"
-                      onClick={() => handleReorderClick(ord)}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-95 ${
-                        isReordered
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-gradient-to-r from-orange-600 via-rose-600 to-amber-600 hover:from-orange-500 hover:to-rose-500 text-white shadow-orange-950/20'
-                      }`}
-                      title="Quick Reorder: Automatically populate cart with items from this order"
-                    >
-                      {isReordered ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
-                          <span>Added to Cart!</span>
-                        </>
-                      ) : (
-                        <>
-                          <RotateCcw className="w-3.5 h-3.5" />
-                          <span>Quick Reorder</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
+        {/* Monthly Spending & Dining Frequency Dashboard */}
+        <div className="bg-stone-900 text-white rounded-2xl p-5 border border-stone-800 shadow-md space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-800 pb-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-orange-500/20 text-orange-400 flex items-center justify-center">
+                  <BarChart3 className="w-4 h-4" />
                 </div>
+                <div>
+                  <h4 className="text-sm sm:text-base font-extrabold text-white font-display">
+                    Monthly Dining &amp; Spending Tracker
+                  </h4>
+                  <p className="text-[11px] text-stone-400">
+                    Track your campus meal budget, frequency, and dining records by month
+                  </p>
+                </div>
+              </div>
+            </div>
 
-                {/* Expandable Order Breakdown */}
-                {isExpanded && (
-                  <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-2 border-t border-stone-100 bg-stone-50/60 space-y-3 animate-in fade-in">
-                    <div className="space-y-2">
-                      {ord.items.map((item) => (
-                        <div
-                          key={item.id}
-                          className="flex items-center justify-between bg-white p-2.5 rounded-xl border border-stone-200 text-xs"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <img
-                              src={item.menuItem.image}
-                              alt={item.menuItem.name}
-                              className="w-10 h-10 rounded-lg object-cover bg-stone-100"
-                            />
-                            <div>
-                              <div className="font-bold text-stone-900">
-                                {item.quantity}x {item.menuItem.name}
-                              </div>
-                              {item.customizations.length > 0 && (
-                                <div className="text-[11px] text-stone-500">
-                                  +{item.customizations.map((c) => c.name).join(', ')}
-                                </div>
-                              )}
-                              {item.specialInstructions && (
-                                <div className="text-[10px] text-amber-700 italic">
-                                  &ldquo;{item.specialInstructions}&rdquo;
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                          <div className="font-bold text-stone-900">
-                            KES {item.unitPrice * item.quantity}
-                          </div>
+            {/* Selected Period Badge */}
+            <div className="self-start sm:self-auto flex items-center gap-2">
+              <span className="text-[11px] bg-stone-800 text-stone-300 font-medium px-2.5 py-1 rounded-lg border border-stone-700/60 flex items-center gap-1.5">
+                <CalendarDays className="w-3.5 h-3.5 text-orange-400" />
+                <span>
+                  {selectedMonth === 'all'
+                    ? `All Time (${monthlyGroups.length} Active Months)`
+                    : monthlyGroups.find((g) => g.monthKey === selectedMonth)?.monthName || selectedMonth}
+                </span>
+              </span>
+            </div>
+          </div>
+
+          {/* Key Analytics Metric Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {/* Total Spent */}
+            <div className="bg-stone-800/80 p-3.5 rounded-xl border border-stone-700/60 space-y-1">
+              <div className="flex items-center justify-between text-stone-400 text-xs">
+                <span>Total Spent</span>
+                <Wallet className="w-3.5 h-3.5 text-emerald-400" />
+              </div>
+              <div className="text-lg sm:text-xl font-black text-white font-display">
+                KES {activeMetrics.totalSpent.toLocaleString()}
+              </div>
+              <div className="text-[10px] text-stone-400 flex items-center gap-1">
+                <span>{selectedMonth === 'all' ? 'Across all recorded months' : 'This calendar month'}</span>
+              </div>
+            </div>
+
+            {/* Dining Frequency */}
+            <div className="bg-stone-800/80 p-3.5 rounded-xl border border-stone-700/60 space-y-1">
+              <div className="flex items-center justify-between text-stone-400 text-xs">
+                <span>Dining Frequency</span>
+                <Utensils className="w-3.5 h-3.5 text-orange-400" />
+              </div>
+              <div className="text-lg sm:text-xl font-black text-white font-display">
+                {activeMetrics.totalOrders} {activeMetrics.totalOrders === 1 ? 'Visit' : 'Visits'}
+              </div>
+              <div className="text-[10px] text-stone-400">
+                {activeMetrics.totalMeals} total meals ordered
+              </div>
+            </div>
+
+            {/* Average Ticket */}
+            <div className="bg-stone-800/80 p-3.5 rounded-xl border border-stone-700/60 space-y-1">
+              <div className="flex items-center justify-between text-stone-400 text-xs">
+                <span>Avg Ticket</span>
+                <Receipt className="w-3.5 h-3.5 text-amber-400" />
+              </div>
+              <div className="text-lg sm:text-xl font-black text-white font-display">
+                KES {activeMetrics.averageTicket}
+              </div>
+              <div className="text-[10px] text-stone-400">Average cost per dining visit</div>
+            </div>
+
+            {/* Loyalty Points */}
+            <div className="bg-stone-800/80 p-3.5 rounded-xl border border-stone-700/60 space-y-1">
+              <div className="flex items-center justify-between text-stone-400 text-xs">
+                <span>Chapo Rewards</span>
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              </div>
+              <div className="text-lg sm:text-xl font-black text-amber-300 font-display">
+                +{activeMetrics.totalPoints} Pts
+              </div>
+              <div className="text-[10px] text-stone-400">Accrued meal rewards</div>
+            </div>
+          </div>
+
+          {/* Visual Spending Distribution Breakdown (when > 1 month exists) */}
+          {monthlyGroups.length > 1 && (
+            <div className="pt-2 space-y-2 border-t border-stone-800/80">
+              <div className="flex items-center justify-between text-xs text-stone-300">
+                <span className="font-semibold flex items-center gap-1.5">
+                  <TrendingUp className="w-3.5 h-3.5 text-orange-400" />
+                  Monthly Spending Distribution
+                </span>
+                <span className="text-[11px] text-stone-400">
+                  Total: KES {overallMetrics.totalSpent.toLocaleString()}
+                </span>
+              </div>
+
+              {/* Proportional Progress Bar */}
+              <div className="h-3 rounded-full bg-stone-800 overflow-hidden flex gap-0.5 p-0.5 border border-stone-700/40">
+                {monthlyGroups.map((grp, idx) => {
+                  const pct = overallMetrics.totalSpent > 0 ? (grp.totalSpent / overallMetrics.totalSpent) * 100 : 0;
+                  const colors = [
+                    'bg-gradient-to-r from-orange-500 to-amber-500',
+                    'bg-gradient-to-r from-rose-500 to-pink-500',
+                    'bg-gradient-to-r from-teal-500 to-emerald-500',
+                    'bg-gradient-to-r from-blue-500 to-indigo-500',
+                  ];
+                  return (
+                    <div
+                      key={grp.monthKey}
+                      className={`${colors[idx % colors.length]} rounded-full transition-all cursor-pointer hover:opacity-90`}
+                      style={{ width: `${Math.max(pct, 5)}%` }}
+                      title={`${grp.monthName}: KES ${grp.totalSpent.toLocaleString()} (${Math.round(pct)}%)`}
+                      onClick={() => setSelectedMonth(grp.monthKey)}
+                    />
+                  );
+                })}
+              </div>
+
+              {/* Monthly breakdown legend */}
+              <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-stone-300">
+                {monthlyGroups.map((grp, idx) => {
+                  const pct = overallMetrics.totalSpent > 0 ? Math.round((grp.totalSpent / overallMetrics.totalSpent) * 100) : 0;
+                  const dots = ['bg-orange-500', 'bg-rose-500', 'bg-teal-500', 'bg-blue-500'];
+                  return (
+                    <button
+                      key={grp.monthKey}
+                      type="button"
+                      onClick={() => setSelectedMonth(grp.monthKey)}
+                      className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-stone-800 transition-colors cursor-pointer ${
+                        selectedMonth === grp.monthKey ? 'ring-1 ring-orange-400 bg-stone-800' : ''
+                      }`}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${dots[idx % dots.length]}`} />
+                      <span className="font-medium">{grp.monthName}:</span>
+                      <span className="text-stone-400">KES {grp.totalSpent.toLocaleString()} ({pct}%)</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Month Filter Selector Tabs */}
+          <div className="pt-2 border-t border-stone-800 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-stone-400 font-semibold mr-1 flex items-center gap-1">
+              <Filter className="w-3.5 h-3.5 text-stone-400" />
+              Filter:
+            </span>
+
+            <button
+              type="button"
+              onClick={() => {
+                sounds.playTap();
+                setSelectedMonth('all');
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                selectedMonth === 'all'
+                  ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-stone-950 shadow-sm'
+                  : 'bg-stone-800 text-stone-300 hover:bg-stone-700/80 hover:text-white border border-stone-700/50'
+              }`}
+            >
+              All Months ({orders.length})
+            </button>
+
+            {monthlyGroups.map((grp) => (
+              <button
+                key={grp.monthKey}
+                type="button"
+                onClick={() => {
+                  sounds.playTap();
+                  setSelectedMonth(grp.monthKey);
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  selectedMonth === grp.monthKey
+                    ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-stone-950 shadow-sm'
+                    : 'bg-stone-800 text-stone-300 hover:bg-stone-700/80 hover:text-white border border-stone-700/50'
+                }`}
+              >
+                <span>{grp.monthName}</span>
+                <span className="text-[10px] opacity-75 font-normal">
+                  (KES {grp.totalSpent.toLocaleString()})
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Categorized Monthly Groups Section */}
+        <div className="space-y-6">
+          {displayedGroups.length === 0 ? (
+            <div className="text-center py-10 bg-white rounded-2xl border border-stone-200 p-6 space-y-3">
+              <Calendar className="w-10 h-10 text-stone-400 mx-auto" />
+              <h4 className="font-bold text-stone-800 text-base">No orders found for this selected month</h4>
+              <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                You haven&apos;t placed any meals during this month period.
+              </p>
+              <button
+                type="button"
+                onClick={() => setSelectedMonth('all')}
+                className="px-4 py-2 bg-orange-600 text-white rounded-xl text-xs font-bold hover:bg-orange-700 transition-colors cursor-pointer"
+              >
+                View All Months
+              </button>
+            </div>
+          ) : (
+            displayedGroups.map((grp) => {
+              const isMonthCollapsed = !!collapsedMonths[grp.monthKey];
+              const isCurrentMonth = grp.monthKey === currentMonthKey;
+
+              return (
+                <div
+                  key={grp.monthKey}
+                  className="space-y-3 bg-stone-50/70 p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-2xs"
+                  data-testid={`month-category-${grp.monthKey}`}
+                >
+                  {/* Monthly Category Header */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-stone-200 shadow-2xs">
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <div className="w-10 h-10 rounded-xl bg-orange-100/80 border border-orange-200/90 text-orange-700 flex items-center justify-center font-bold">
+                        <CalendarDays className="w-5 h-5 text-orange-600" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-black text-base sm:text-lg text-stone-900 font-display">
+                            {grp.monthName}
+                          </h4>
+                          {isCurrentMonth && (
+                            <span className="text-[10px] font-extrabold text-orange-800 bg-orange-100 px-2 py-0.5 rounded-full border border-orange-300">
+                              Current Month
+                            </span>
+                          )}
                         </div>
-                      ))}
+                        <p className="text-xs text-stone-500">
+                          {grp.totalOrders} {grp.totalOrders === 1 ? 'order' : 'orders'} placed · {grp.totalMeals} total meals enjoyed
+                        </p>
+                      </div>
                     </div>
 
-                    {(ord.notes || ord.allergyNotes || ord.deliveryNotes) && (
-                      <div className="p-2.5 bg-amber-50 rounded-lg border border-amber-200/80 text-[11px] text-amber-950 flex items-start gap-2">
-                        <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-                        <div>
-                          <span className="font-bold text-amber-900">Allergy & Custom Delivery Notes: </span>
-                          <span className="text-amber-900/90">{ord.notes || ord.allergyNotes || ord.deliveryNotes}</span>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="flex flex-wrap items-center justify-between text-xs text-stone-600 pt-2 border-t border-stone-200">
-                      <span>Pickup Counter: {ord.locationName}</span>
-                      <div className="flex items-center gap-3">
-                        {ord.pointsEarned > 0 && (
-                          <span className="text-amber-700 font-semibold flex items-center gap-1 text-[11px]">
-                            <Sparkles className="w-3 h-3 text-orange-500" />
-                            Earned +{ord.pointsEarned} Chapo Pts
-                          </span>
-                        )}
-                        <span className="font-black text-stone-900 text-sm font-display">
-                          Total: KES {ord.totalAmount}
+                    {/* Monthly Summary Badges & Collapse Toggle */}
+                    <div className="flex items-center gap-2.5 flex-wrap self-end sm:self-auto">
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="bg-emerald-50 text-emerald-800 font-bold px-2.5 py-1 rounded-lg border border-emerald-200">
+                          KES {grp.totalSpent.toLocaleString()} spent
                         </span>
-                        <button
-                          type="button"
-                          data-testid="quick-reorder-btn"
-                          aria-label="Quick Reorder"
-                          onClick={() => handleReorderClick(ord)}
-                          className={`ml-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 shadow-2xs ${
-                            isReordered
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-gradient-to-r from-orange-600 to-rose-600 hover:from-orange-500 hover:to-rose-500 text-white'
-                          }`}
-                        >
-                          <RotateCcw className="w-3 h-3" />
-                          <span>Quick Reorder</span>
-                        </button>
+                        <span className="bg-stone-100 text-stone-700 font-medium px-2.5 py-1 rounded-lg border border-stone-200 hidden md:inline">
+                          Avg: KES {grp.averageSpent}/visit
+                        </span>
                       </div>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleMonthCollapse(grp.monthKey)}
+                        className="px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+                        title={isMonthCollapsed ? 'Show orders for this month' : 'Hide orders for this month'}
+                      >
+                        <span>{isMonthCollapsed ? `Show (${grp.orders.length})` : 'Collapse'}</span>
+                        {isMonthCollapsed ? (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        )}
+                      </button>
                     </div>
                   </div>
-                )}
-              </div>
-            );
-          })}
+
+                  {/* Orders belonging to this month */}
+                  {!isMonthCollapsed ? (
+                    <div className="space-y-3">
+                      {grp.orders.map((ord) => {
+                        const isReordered = reorderedOrderId === ord.id;
+                        const isExpanded = !!expandedOrderIds[ord.id];
+                        const itemCount = ord.items.reduce((acc, i) => acc + i.quantity, 0);
+
+                        return (
+                          <div
+                            key={ord.id}
+                            className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-2xs hover:shadow-xs transition-all"
+                          >
+                            {/* Main Card Header & Action Bar */}
+                            <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-extrabold text-sm sm:text-base text-stone-900 font-display">
+                                    Token #{ord.tokenNumber}
+                                  </span>
+                                  <span className="text-stone-300">·</span>
+                                  <span className="text-xs text-stone-500 flex items-center gap-1">
+                                    <Calendar className="w-3.5 h-3.5 text-stone-400" />
+                                    {formatOrderDate(ord.createdAt)}
+                                  </span>
+                                  <span className="text-stone-300">·</span>
+                                  <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                    {ord.paymentMethod === 'mpesa' ? 'M-Pesa Verified' : 'Cash at Counter'}
+                                  </span>
+                                  {ord.hasFeedback && ord.feedbackRating && (
+                                    <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 flex items-center gap-1">
+                                      <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                      <span>Rated {ord.feedbackRating}/5</span>
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-2 text-xs text-stone-600">
+                                  <span className="flex items-center gap-1 text-stone-500">
+                                    <MapPin className="w-3 h-3 text-orange-500" />
+                                    {ord.locationName}
+                                  </span>
+                                  <span className="text-stone-300">·</span>
+                                  <span className="font-medium text-stone-700">
+                                    {itemCount} meal{itemCount > 1 ? 's' : ''} (KES {ord.totalAmount})
+                                  </span>
+                                </div>
+
+                                {/* Summary of dish names */}
+                                <p className="text-xs text-stone-500 line-clamp-1">
+                                  {ord.items.map((i) => `${i.quantity}x ${i.menuItem.name}`).join(', ')}
+                                </p>
+                              </div>
+
+                              {/* Actions: Quick Reorder button & Details expand toggle */}
+                              <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleOrderDetails(ord.id)}
+                                  className="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                                  title="View order meals"
+                                >
+                                  <span>{isExpanded ? 'Hide' : 'Details'}</span>
+                                  {isExpanded ? (
+                                    <ChevronUp className="w-3.5 h-3.5" />
+                                  ) : (
+                                    <ChevronDown className="w-3.5 h-3.5" />
+                                  )}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  data-testid="quick-reorder-btn"
+                                  aria-label="Quick Reorder"
+                                  onClick={() => handleReorderClick(ord)}
+                                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-95 ${
+                                    isReordered
+                                      ? 'bg-emerald-600 text-white'
+                                      : 'bg-gradient-to-r from-orange-600 via-rose-600 to-amber-600 hover:from-orange-500 hover:to-rose-500 text-white shadow-orange-950/20'
+                                  }`}
+                                  title="Quick Reorder: Automatically populate cart with items from this order"
+                                >
+                                  {isReordered ? (
+                                    <>
+                                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                                      <span>Added to Cart!</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <RotateCcw className="w-3.5 h-3.5" />
+                                      <span>Quick Reorder</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Expandable Order Breakdown */}
+                            {isExpanded && (
+                              <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-2 border-t border-stone-100 bg-stone-50/60 space-y-3 animate-in fade-in">
+                                <div className="space-y-2">
+                                  {ord.items.map((item) => (
+                                    <div
+                                      key={item.id}
+                                      className="flex items-center justify-between bg-white p-2.5 rounded-xl border border-stone-200 text-xs"
+                                    >
+                                      <div className="flex items-center gap-2.5">
+                                        <img
+                                          src={item.menuItem.image}
+                                          alt={item.menuItem.name}
+                                          className="w-10 h-10 rounded-lg object-cover bg-stone-100"
+                                        />
+                                        <div>
+                                          <div className="font-bold text-stone-900">
+                                            {item.quantity}x {item.menuItem.name}
+                                          </div>
+                                          {item.customizations.length > 0 && (
+                                            <div className="text-[11px] text-stone-500">
+                                              +{item.customizations.map((c) => c.name).join(', ')}
+                                            </div>
+                                          )}
+                                          {item.specialInstructions && (
+                                            <div className="text-[10px] text-amber-700 italic">
+                                              &ldquo;{item.specialInstructions}&rdquo;
+                                            </div>
+                                          )}
+                                        </div>
+                                      </div>
+                                      <div className="font-bold text-stone-900">
+                                        KES {item.unitPrice * item.quantity}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+
+                                {(ord.notes || ord.allergyNotes || ord.deliveryNotes) && (
+                                  <div className="p-2.5 bg-amber-50 rounded-lg border border-amber-200/80 text-[11px] text-amber-950 flex items-start gap-2">
+                                    <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                                    <div>
+                                      <span className="font-bold text-amber-900">Allergy &amp; Custom Delivery Notes: </span>
+                                      <span className="text-amber-900/90">{ord.notes || ord.allergyNotes || ord.deliveryNotes}</span>
+                                    </div>
+                                  </div>
+                                )}
+
+                                <div className="flex flex-wrap items-center justify-between text-xs text-stone-600 pt-2 border-t border-stone-200">
+                                  <span>Pickup Counter: {ord.locationName}</span>
+                                  <div className="flex items-center gap-3">
+                                    {ord.pointsEarned > 0 && (
+                                      <span className="text-amber-700 font-semibold flex items-center gap-1 text-[11px]">
+                                        <Sparkles className="w-3 h-3 text-orange-500" />
+                                        Earned +{ord.pointsEarned} Chapo Pts
+                                      </span>
+                                    )}
+                                    <span className="font-black text-stone-900 text-sm font-display">
+                                      Total: KES {ord.totalAmount}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      data-testid="quick-reorder-btn"
+                                      aria-label="Quick Reorder"
+                                      onClick={() => handleReorderClick(ord)}
+                                      className={`ml-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 shadow-2xs ${
+                                        isReordered
+                                          ? 'bg-emerald-600 text-white'
+                                          : 'bg-gradient-to-r from-orange-600 to-rose-600 hover:from-orange-500 hover:to-rose-500 text-white'
+                                      }`}
+                                    >
+                                      <RotateCcw className="w-3 h-3" />
+                                      <span>Quick Reorder</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="p-3 bg-stone-100/80 rounded-xl text-center text-xs text-stone-500">
+                      {grp.orders.length} {grp.orders.length === 1 ? 'order' : 'orders'} hidden. Click &ldquo;Show&rdquo; to view meals.
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
     </div>
