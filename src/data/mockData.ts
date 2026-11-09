@@ -3,10 +3,10 @@ import { MenuItem, PickupLocation, Review, Chef, LoyaltyReward, CalendarSlot } f
 export const INITIAL_MENU_ITEMS: MenuItem[] = [
   {
     id: 'kb-01',
-    name: 'Chapo Madondo Supreme',
+    name: 'Chapo Dondo',
     swahiliName: 'Chapo Dondo Maalum',
     tagline: 'The undisputed campus staple made elite',
-    price: 130,
+    price: 120,
     category: 'budget-student',
     image: 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?auto=format&fit=crop&w=800&q=80',
     description: 'Two layered, hand-stretched flaky brown chapos served with slow-simmered rich yellow dondo (coconut bean curry) and fresh kachumbari.',
@@ -28,9 +28,9 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
   {
     id: 'kb-02',
     name: 'Smokie Pasua Loaded Rolex',
-    swahiliName: 'Rolex ya Pasua',
+    swahiliName: 'Smocha',
     tagline: 'Street classic inside a fresh double egg wrap',
-    price: 140,
+    price: 130,
     category: 'rolex-bites',
     image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=800&q=80',
     description: 'Hot farmer-choice beef smokie sliced in half (pasua style), stuffed with tomato-coriander kachumbari, rolled in a fluffy double-egg masala omelette & soft chapo.',
@@ -50,7 +50,7 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
   },
   {
     id: 'kb-03',
-    name: 'Tender Beef Wet Fry & Ugali Power Bowl',
+    name: 'Tender Beef Wet Fry & Ugali Bowl',
     swahiliName: 'Nyama Wet Fry na Ugali wa Afya',
     tagline: 'The ultimate young professional productivity bowl',
     price: 280,
@@ -73,10 +73,10 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
   },
   {
     id: 'kb-04',
-    name: 'Coastal Swahili Beef Pilau Royale',
+    name: 'Swahili Beef Pilau',
     swahiliName: 'Pilau ya Sherehe na Kachumbari',
     tagline: 'Cardamom, cumin & cinnamon infused basmati',
-    price: 260,
+    price: 250,
     category: 'power-bowls',
     image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80',
     description: 'Long grain rice slow-steamed with whole roasted spices, tender beef chunks, caramelized onions, and golden potatoes. Accompanied by fresh tangy kachumbari and homemade chili relish.',
@@ -137,7 +137,7 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
   },
   {
     id: 'kb-07',
-    name: 'Matoke & Beef Coconut Pot',
+    name: 'Matoke & Beef',
     swahiliName: 'Matoke ya Nazi na Nyama',
     tagline: 'Creamy green plantains simmered with coconut milk',
     price: 240,
@@ -157,7 +157,7 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
   },
   {
     id: 'kb-08',
-    name: 'Githeri ya Kisasa (Gourmet Bean & Maize Bowl)',
+    name: 'Githeri ',
     swahiliName: 'Githeri ya Kukaanga na Karoti',
     tagline: 'Soft-boiled maize & kidney beans pan-fried to perfection',
     price: 150,
@@ -172,11 +172,12 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
     customizations: [
       { id: 'opt-beef-cubes', name: 'Add Pan-fried Beef Strips', price: 70 },
       { id: 'opt-spinach', name: 'Side Sautéed Spinach', price: 30 },
+      { id: 'opt-avo', name: ' Fresh Hass Avocado Slice', price: 20 }
     ],
   },
   {
     id: 'kb-09',
-    name: 'Fresh Sugarcane, Lime & Ginger Elixir (500ml)',
+    name: 'Fresh Sugarcane, Lime & Ginger juice (500ml)',
     swahiliName: 'Maji ya Miwa Safi na Tangawizi',
     tagline: 'Cold-pressed fresh juice with natural stamina',
     price: 90,
@@ -201,7 +202,7 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
     price: 70,
     category: 'drinks-chai',
     image: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=800&q=80',
-    description: 'Fresh whole cow milk brewed with Kericho gold tea leaves, crushed cardamom, cloves, and ginger. Paired with two warm, fluffy triangular mandazi.',
+    description: 'Fresh whole cow milk brewed with Kericho gold tea leaves, crushed cardamom, cloves, and ginger. Paired with three warm, fluffy triangular mandazi.',
     stockLeft: 35,
     calories: 290,
     spiceLevel: 1,

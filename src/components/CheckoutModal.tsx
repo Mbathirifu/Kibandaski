@@ -14,9 +14,11 @@ import {
   MapPin,
   Clock,
   RotateCcw,
+  BellRing,
 } from 'lucide-react';
 import { CartItem, PaymentMethod, PickupLocation, Order } from '../types';
 import { sounds } from '../services/sound';
+import { notifications } from '../services/notifications';
 import { WhatsAppShareButton } from './WhatsAppShareButton';
 
 interface CheckoutModalProps {
@@ -260,6 +262,26 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   label="Share Order to WhatsApp"
                 />
               </div>
+
+              {/* Desktop background notification helper banner */}
+              {notifications.isSupported() && notifications.getPermission() === 'default' && (
+                <div className="bg-orange-50 border border-orange-200 p-3 rounded-xl flex items-center justify-between gap-2.5 text-xs">
+                  <div className="flex items-center gap-2 text-stone-800">
+                    <BellRing className="w-4 h-4 text-orange-600 shrink-0" />
+                    <span>Get alerted when cooking finishes even if tab is in the background?</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sounds.playTap();
+                      notifications.requestPermission();
+                    }}
+                    className="px-2.5 py-1 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-xs font-bold shrink-0 transition-colors cursor-pointer"
+                  >
+                    Allow
+                  </button>
+                </div>
+              )}
 
               {/* Action Buttons */}
               <div className="pt-1">

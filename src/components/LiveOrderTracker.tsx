@@ -498,7 +498,10 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
     setTestNotificationSent(true);
     setTimeout(() => {
       if (displayOrder) {
-        notifications.notifyOrderStatusChange(displayOrder, 'ready');
+        notifications.notifyOrderStatusChange(displayOrder, 'ready', {
+          previousStatus: 'cooking',
+          forceNotification: true,
+        });
       }
       setTestNotificationSent(false);
     }, 3000);

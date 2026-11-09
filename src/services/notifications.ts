@@ -62,8 +62,17 @@ class NotificationService {
   }
 
   // Trigger alert on order status transition
-  notifyOrderStatusChange(order: Order, nextStatus: OrderStatus) {
+  notifyOrderStatusChange(
+    order: Order,
+    nextStatus: OrderStatus,
+    options?: { previousStatus?: OrderStatus; forceNotification?: boolean }
+  ) {
     if (typeof window === 'undefined') return;
+
+    const prevStatus = options?.previousStatus;
+    const isBackground = typeof document !== 'undefined' ? document.hidden : true;
+    const isReadyTransition = nextStatus === 'ready';
+    const isCookingToReady = isReadyTransition && (prevStatus === 'cooking' || prevStatus === 'packing' || !prevStatus);
 
     let title = `Order #${order.tokenNumber} Update`;
     let body = `Your order status changed to ${nextStatus}.`;
@@ -80,8 +89,8 @@ class NotificationService {
         sounds.playTap();
         break;
       case 'ready':
-        title = `🎉 FOOD READY! Order #${order.tokenNumber}`;
-        body = `Your order is hot and ready at the counter! Collect at ${order.locationName} with token #${order.tokenNumber}.`;
+        title = `🎉 YOUR ORDER IS READY! Token #${order.tokenNumber}`;
+        body = `Your hot meal is ready at the counter! Collect at ${order.locationName} with token #${order.tokenNumber}.`;
         sounds.playMpesaPrompt();
         break;
       case 'picked_up':
@@ -94,28 +103,37 @@ class NotificationService {
     }
 
     // 1. Play audio chime to guarantee acoustic alert even if screen is locked or window is minimized
-    if (nextStatus === 'ready') {
+    if (isReadyTransition) {
       sounds.playMpesaPrompt();
     } else {
       sounds.playTap();
     }
 
-    // 2. Flash browser title if tab is hidden / minimized
-    if (document.hidden) {
-      this.startTitleFlash(`🔔 [READY] Order #${order.tokenNumber}!`);
+    // 2. Flash browser title if tab is hidden / minimized in the background
+    if (isBackground) {
+      this.startTitleFlash(`🔔 [READY NOW] Order #${order.tokenNumber}!`);
     }
 
-    // 3. Dispatch Web Notification if permitted
-    if (this.isSupported() && Notification.permission === 'granted') {
+    // 3. Dispatch browser-native desktop notification using the Notification API
+    // Especially when the tab is in the background, or when forced (e.g. test button)
+    const shouldDispatchDesktopNotification =
+      this.isSupported() &&
+      Notification.permission === 'granted' &&
+      (isBackground || isReadyTransition || options?.forceNotification);
+
+    if (shouldDispatchDesktopNotification) {
       try {
-        const options: NotificationOptions & { renotify?: boolean } = {
+        const notifOptions: NotificationOptions & { renotify?: boolean; vibrate?: number[] } = {
           body,
-          icon: 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?auto=format&fit=crop&w=192&q=80',
-          badge: 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?auto=format&fit=crop&w=96&q=80',
-          tag: `kibandaksi-order-${order.id}`,
+          icon: '/kibandaski_poster.jpg',
+          badge: '/kibandaski_poster.jpg',
+          tag: `kibandaksi-order-ready-${order.id}-${nextStatus}`,
           renotify: true,
+          requireInteraction: isReadyTransition, // Keeps the notification visible on desktop until the user acts
+          silent: false,
         };
-        const notif = new Notification(title, options);
+
+        const notif = new Notification(title, notifOptions);
 
         notif.onclick = () => {
           try {
@@ -124,7 +142,7 @@ class NotificationService {
           } catch {}
         };
       } catch (err) {
-        console.warn('Native notification failed, tab title & audio active:', err);
+        console.warn('Native Notification API failed, falling back to audio & title flash:', err);
       }
     }
   }

@@ -215,11 +215,13 @@ export default function App() {
     };
 
     let targetOrder: Order | null = null;
+    let previousStatus: 'cooking' | 'packing' | 'ready' | 'received' = 'cooking';
     let nextStatus: 'cooking' | 'packing' | 'ready' = 'ready';
 
     setOrders((prev) =>
       prev.map((o) => {
         if (o.id === orderId) {
+          previousStatus = o.status as any;
           const next = nextStates[o.status] || 'ready';
           nextStatus = next;
           targetOrder = { ...o, status: next };
@@ -241,7 +243,7 @@ export default function App() {
     });
 
     if (targetOrder) {
-      notifications.notifyOrderStatusChange(targetOrder, nextStatus);
+      notifications.notifyOrderStatusChange(targetOrder, nextStatus, { previousStatus });
     }
   };
 
