@@ -11,6 +11,8 @@ import { LoyaltyClub } from './components/LoyaltyClub';
 import { ReviewsSection } from './components/ReviewsSection';
 import { PrivateChefPage } from './components/PrivateChefPage';
 import { PostOrderFeedback } from './components/PostOrderFeedback';
+import { AdvertPosterModal } from './components/AdvertPosterModal';
+import { WhatsAppShareButton } from './components/WhatsAppShareButton';
 import {
   MenuItem,
   CartItem,
@@ -54,6 +56,7 @@ export default function App() {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
+  const [isPosterModalOpen, setIsPosterModalOpen] = useState(false);
   const [dismissedFeedbackOrderId, setDismissedFeedbackOrderId] = useState<string | null>(null);
   const [autoAdvanceKitchen, setAutoAdvanceKitchen] = useState(false);
 
@@ -431,6 +434,32 @@ export default function App() {
           activeOrderCount={activeOrder ? 1 : 0}
         />
 
+        {/* Campus Promo Banner Strip */}
+        <div className="bg-gradient-to-r from-amber-500/10 via-orange-500/15 to-rose-500/10 border-b border-orange-500/20 py-2 px-4">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-stone-800">
+              <span className="w-2 h-2 rounded-full bg-orange-600 animate-ping" />
+              <span className="font-bold text-stone-800">
+                📢 Advertising Kibandaski on campus?
+              </span>
+              <span className="text-stone-500 hidden sm:inline">
+                Grab our high-res printable advert poster &amp; WhatsApp blasts kit.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                sounds.playTap();
+                setIsPosterModalOpen(true);
+              }}
+              className="px-3 py-1 bg-gradient-to-r from-orange-600 to-rose-600 hover:from-orange-500 hover:to-rose-500 text-white rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 shrink-0"
+            >
+              <span>View Advert Poster</span>
+              <span>➔</span>
+            </button>
+          </div>
+        </div>
+
         {/* Main Content Area by Tab */}
         <main>
           {activeTab === 'menu' && (
@@ -563,18 +592,23 @@ export default function App() {
               </button>
             </div>
 
-            <div className="flex items-center gap-2 mt-3 pt-2 border-t border-orange-900/60">
+            <div className="flex items-center gap-2 mt-3 pt-2 border-t border-orange-900/60 flex-wrap">
               <button
                 onClick={() => setIsFeedbackModalOpen(true)}
                 className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-stone-950 font-bold text-xs text-center cursor-pointer shadow-sm transition-all"
               >
                 Rate Meal Now (+20 Pts)
               </button>
+              <WhatsAppShareButton
+                order={activeOrder}
+                variant="compact"
+                label="WhatsApp"
+              />
               <button
                 onClick={() => setActiveTab('orders')}
                 className="py-2 px-3 rounded-xl bg-black/40 hover:bg-black/60 text-orange-200 font-semibold text-xs text-center cursor-pointer border border-orange-900/60 transition-colors"
               >
-                View Tracker
+                Tracker
               </button>
             </div>
           </aside>
@@ -637,6 +671,18 @@ export default function App() {
               <li>• Private Chef Catering & Braai</li>
               <li>• Anti-Double-Booking Calendar Guard</li>
               <li>• Offline Outbox for Low-Data Areas</li>
+              <li className="pt-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sounds.playTap();
+                    setIsPosterModalOpen(true);
+                  }}
+                  className="text-amber-400 hover:text-amber-300 font-bold underline flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  📢 Campus Advert Poster (Print &amp; Share)
+                </button>
+              </li>
             </ul>
           </div>
 
@@ -654,6 +700,12 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* Advert Poster Modal */}
+      <AdvertPosterModal
+        isOpen={isPosterModalOpen}
+        onClose={() => setIsPosterModalOpen(false)}
+      />
     </div>
   );
 }

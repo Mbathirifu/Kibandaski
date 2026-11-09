@@ -11,9 +11,13 @@ import {
   Sparkles,
   PhoneCall,
   FileText,
+  MapPin,
+  Clock,
+  RotateCcw,
 } from 'lucide-react';
 import { CartItem, PaymentMethod, PickupLocation, Order } from '../types';
 import { sounds } from '../services/sound';
+import { WhatsAppShareButton } from './WhatsAppShareButton';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -57,6 +61,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [errorMsg, setErrorMsg] = useState('');
 
   if (!isOpen) return null;
+
+  // Success view state to keep checkout modal open on success
+  const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
 
   // Trigger STK Push flow
   const handleInitiateMpesa = () => {
@@ -116,7 +123,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         deliveryNotes: trimmedNotes || undefined,
       };
 
-      onOrderCompleted(order);
+      setCompletedOrder(order);
     }, 1800);
   };
 
@@ -155,31 +162,139 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       deliveryNotes: trimmedNotes || undefined,
     };
 
-    onOrderCompleted(order);
+    setCompletedOrder(order);
+  };
+
+  const handleFinishAndTrack = () => {
+    if (completedOrder) {
+      onOrderCompleted(completedOrder);
+      setCompletedOrder(null);
+    } else {
+      onClose();
+    }
   };
 
   return (
     <div className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-stone-200 animate-in fade-in zoom-in-95 duration-200">
         
-        {/* Modal Header */}
-        <div className="p-5 border-b border-stone-100 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-emerald-50 text-emerald-700 rounded-xl">
-              <ShieldCheck className="w-5 h-5" />
+        {/* Render Order Success View when completedOrder is present */}
+        {completedOrder ? (
+          <div>
+            {/* Success Header */}
+            <div className="p-6 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white text-center relative overflow-hidden">
+              <div className="absolute -right-8 -top-8 w-32 h-32 bg-white/10 rounded-full blur-xl pointer-events-none" />
+              <div className="w-14 h-14 rounded-full bg-white/20 border-2 border-white/60 flex items-center justify-center mx-auto mb-3 shadow-lg">
+                <CheckCircle2 className="w-8 h-8 text-white stroke-[2.5]" />
+              </div>
+              <h3 className="font-black text-2xl font-display text-white tracking-tight">
+                Order Placed Successfully!
+              </h3>
+              <p className="text-xs text-emerald-100 mt-1 max-w-xs mx-auto">
+                {completedOrder.paymentMethod === 'mpesa'
+                  ? 'M-Pesa payment verified. The jiko is sizzling!'
+                  : 'Order sent straight to the chef. Pay cash on counter pickup.'}
+              </p>
             </div>
-            <div>
-              <h3 className="font-bold text-stone-900 text-lg font-display">Fast Checkout</h3>
-              <p className="text-xs text-stone-500">Pickup Counter: {selectedLocation.name}</p>
+
+            {/* Token & Pickup Location Card */}
+            <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+              <div className="bg-stone-950 text-white p-5 rounded-2xl border border-stone-800 text-center space-y-2 shadow-md">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 block">
+                  Your Pickup Token Number
+                </span>
+                <div className="text-4xl font-black font-display tracking-tight text-white">
+                  {completedOrder.tokenNumber}
+                </div>
+                <div className="flex items-center justify-center gap-1.5 text-xs text-orange-200/90 pt-1 border-t border-stone-800/80">
+                  <MapPin className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                  <span className="font-semibold">{completedOrder.locationName}</span>
+                </div>
+              </div>
+
+              {/* Items & Price Summary */}
+              <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-2 text-xs">
+                <div className="flex items-center justify-between font-bold text-stone-900 border-b border-stone-200 pb-2">
+                  <span>Order Summary</span>
+                  <span>KES {completedOrder.totalAmount}</span>
+                </div>
+                <div className="space-y-1 text-stone-600">
+                  {completedOrder.items.map((it) => (
+                    <div key={it.id} className="flex justify-between items-center">
+                      <span>{it.quantity}x {it.menuItem.name}</span>
+                      <span className="font-semibold text-stone-800">KES {it.unitPrice * it.quantity}</span>
+                    </div>
+                  ))}
+                </div>
+                {completedOrder.pointsEarned > 0 && (
+                  <div className="pt-2 border-t border-stone-200 text-amber-800 font-bold flex items-center justify-between text-[11px]">
+                    <span className="flex items-center gap-1">
+                      <Sparkles className="w-3.5 h-3.5 text-orange-500" />
+                      Chapo Loyalty Earned
+                    </span>
+                    <span>+{completedOrder.pointsEarned} Pts</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Share to WhatsApp Feature Spotlight */}
+              <div className="bg-emerald-50/80 border-2 border-emerald-500/50 p-4 rounded-2xl space-y-2.5 shadow-2xs">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-[#25D366] text-stone-950 flex items-center justify-center font-bold">
+                    💬
+                  </div>
+                  <div>
+                    <h4 className="font-extrabold text-xs sm:text-sm text-emerald-950">
+                      Share to WhatsApp
+                    </h4>
+                    <p className="text-[11px] text-emerald-800/90">
+                      Send your order token &amp; pickup location to friends, roommates, or study group!
+                    </p>
+                  </div>
+                </div>
+
+                <WhatsAppShareButton
+                  order={completedOrder}
+                  variant="primary"
+                  className="w-full py-3"
+                  label="Share Order to WhatsApp"
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div className="pt-1">
+                <button
+                  type="button"
+                  data-testid="track-live-order-btn"
+                  onClick={handleFinishAndTrack}
+                  className="w-full bg-gradient-to-r from-orange-600 to-rose-600 hover:from-orange-500 hover:to-rose-500 text-white font-extrabold py-3.5 rounded-xl text-sm transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <Clock className="w-4 h-4" />
+                  <span>Track Live Order Status ➔</span>
+                </button>
+              </div>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="text-stone-400 hover:text-stone-600 font-bold p-1 cursor-pointer"
-          >
-            ✕
-          </button>
-        </div>
+        ) : (
+          <>
+            {/* Modal Header */}
+            <div className="p-5 border-b border-stone-100 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-emerald-50 text-emerald-700 rounded-xl">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-stone-900 text-lg font-display">Fast Checkout</h3>
+                  <p className="text-xs text-stone-500">Pickup Counter: {selectedLocation.name}</p>
+                </div>
+              </div>
+              <button
+                onClick={onClose}
+                className="text-stone-400 hover:text-stone-600 font-bold p-1 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
 
         {/* Offline Warning banner if offline */}
         {isOffline && (
@@ -459,6 +574,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             </div>
           )}
         </div>
+          </>
+        )}
       </div>
     </div>
   );

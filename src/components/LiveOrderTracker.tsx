@@ -26,11 +26,18 @@ import {
   Wallet,
   Utensils,
   Filter,
+  Search,
+  X,
+  SlidersHorizontal,
+  CalendarRange,
+  Coins,
+  Tag,
 } from 'lucide-react';
 import { Order, OrderStatus } from '../types';
 import { sounds } from '../services/sound';
 import { notifications } from '../services/notifications';
 import { PostOrderFeedback } from './PostOrderFeedback';
+import { WhatsAppShareButton } from './WhatsAppShareButton';
 
 export interface MonthlyOrderGroup {
   monthKey: string;
@@ -179,11 +186,177 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [collapsedMonths, setCollapsedMonths] = useState<Record<string, boolean>>({});
 
-  // Group historical orders by month (sorted descending by month)
+  // Search and Filter states for Past Orders view (dish name, date range, price)
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [dateStart, setDateStart] = useState<string>('');
+  const [dateEnd, setDateEnd] = useState<string>('');
+  const [datePreset, setDatePreset] = useState<'all' | '7days' | '30days' | 'this-month' | 'last-month' | 'custom'>('all');
+  const [minPrice, setMinPrice] = useState<string>('');
+  const [maxPrice, setMaxPrice] = useState<string>('');
+  const [pricePreset, setPricePreset] = useState<'all' | 'under-300' | '300-600' | 'over-600' | 'custom'>('all');
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState<boolean>(false);
+
+  // Helper date boundary parsers
+  const getStartOfDayTimestamp = (dateStr: string) => {
+    if (!dateStr) return 0;
+    const parts = dateStr.split('-');
+    if (parts.length !== 3) return 0;
+    const year = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10) - 1;
+    const day = parseInt(parts[2], 10);
+    return new Date(year, month, day, 0, 0, 0, 0).getTime();
+  };
+
+  const getEndOfDayTimestamp = (dateStr: string) => {
+    if (!dateStr) return Infinity;
+    const parts = dateStr.split('-');
+    if (parts.length !== 3) return Infinity;
+    const year = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10) - 1;
+    const day = parseInt(parts[2], 10);
+    return new Date(year, month, day, 23, 59, 59, 999).getTime();
+  };
+
+  // Filter historical orders dynamically by dish name, date range, or price
+  const filteredOrders = useMemo(() => {
+    return orders.filter((ord) => {
+      // 1. Dish name filter (checks dish names, descriptions, and customizations)
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const matchesDish = ord.items.some(
+          (item) =>
+            item.menuItem.name.toLowerCase().includes(q) ||
+            item.menuItem.description?.toLowerCase().includes(q) ||
+            item.customizations?.some((c) => c.name.toLowerCase().includes(q))
+        );
+        const matchesTokenOrLocation =
+          ord.tokenNumber.toLowerCase().includes(q) ||
+          ord.locationName.toLowerCase().includes(q);
+
+        if (!matchesDish && !matchesTokenOrLocation) return false;
+      }
+
+      // 2. Date range filter
+      if (dateStart) {
+        const startTs = getStartOfDayTimestamp(dateStart);
+        if (ord.createdAt < startTs) return false;
+      }
+      if (dateEnd) {
+        const endTs = getEndOfDayTimestamp(dateEnd);
+        if (ord.createdAt > endTs) return false;
+      }
+
+      // 3. Price range filter
+      if (minPrice !== '' && !isNaN(Number(minPrice))) {
+        if (ord.totalAmount < Number(minPrice)) return false;
+      }
+      if (maxPrice !== '' && !isNaN(Number(maxPrice))) {
+        if (ord.totalAmount > Number(maxPrice)) return false;
+      }
+
+      return true;
+    });
+  }, [orders, searchQuery, dateStart, dateEnd, minPrice, maxPrice]);
+
+  // Is any search or filter active?
+  const isAnyFilterActive = useMemo(() => {
+    return Boolean(
+      searchQuery.trim() ||
+      dateStart ||
+      dateEnd ||
+      (minPrice !== '' && !isNaN(Number(minPrice))) ||
+      (maxPrice !== '' && !isNaN(Number(maxPrice)))
+    );
+  }, [searchQuery, dateStart, dateEnd, minPrice, maxPrice]);
+
+  const activeFilterCount = useMemo(() => {
+    return [
+      Boolean(searchQuery.trim()),
+      Boolean(dateStart || dateEnd),
+      Boolean((minPrice !== '' && !isNaN(Number(minPrice))) || (maxPrice !== '' && !isNaN(Number(maxPrice)))),
+    ].filter(Boolean).length;
+  }, [searchQuery, dateStart, dateEnd, minPrice, maxPrice]);
+
+  // Quick preset handlers
+  const handleDatePreset = (preset: 'all' | '7days' | '30days' | 'this-month' | 'last-month') => {
+    sounds.playTap();
+    setDatePreset(preset);
+    if (preset === 'all') {
+      setDateStart('');
+      setDateEnd('');
+      return;
+    }
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const toYMD = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+    if (preset === '7days') {
+      const start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      setDateStart(toYMD(start));
+      setDateEnd(toYMD(now));
+    } else if (preset === '30days') {
+      const start = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      setDateStart(toYMD(start));
+      setDateEnd(toYMD(now));
+    } else if (preset === 'this-month') {
+      const start = new Date(now.getFullYear(), now.getMonth(), 1);
+      const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      setDateStart(toYMD(start));
+      setDateEnd(toYMD(end));
+    } else if (preset === 'last-month') {
+      const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const end = new Date(now.getFullYear(), now.getMonth(), 0);
+      setDateStart(toYMD(start));
+      setDateEnd(toYMD(end));
+    }
+  };
+
+  const handlePricePreset = (preset: 'all' | 'under-300' | '300-600' | 'over-600') => {
+    sounds.playTap();
+    setPricePreset(preset);
+    if (preset === 'all') {
+      setMinPrice('');
+      setMaxPrice('');
+    } else if (preset === 'under-300') {
+      setMinPrice('');
+      setMaxPrice('300');
+    } else if (preset === '300-600') {
+      setMinPrice('300');
+      setMaxPrice('600');
+    } else if (preset === 'over-600') {
+      setMinPrice('600');
+      setMaxPrice('');
+    }
+  };
+
+  const handleClearAllFilters = () => {
+    sounds.playTap();
+    setSearchQuery('');
+    setDateStart('');
+    setDateEnd('');
+    setDatePreset('all');
+    setMinPrice('');
+    setMaxPrice('');
+    setPricePreset('all');
+    setSelectedMonth('all');
+  };
+
+  const popularDishes = ['Chapo', 'Beef Stew', 'Ndengu', 'Beans', 'Kachumbari', 'Avocado'];
+
+  const handleToggleDishFilter = (dishName: string) => {
+    sounds.playTap();
+    if (searchQuery.toLowerCase() === dishName.toLowerCase()) {
+      setSearchQuery('');
+    } else {
+      setSearchQuery(dishName);
+    }
+  };
+
+  // Group historical orders by month (sorted descending by month) based on filtered orders
   const monthlyGroups: MonthlyOrderGroup[] = useMemo(() => {
     const groupsMap: Record<string, MonthlyOrderGroup> = {};
 
-    orders.forEach((ord) => {
+    filteredOrders.forEach((ord) => {
       const d = new Date(ord.createdAt);
       const year = d.getFullYear();
       const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -217,21 +390,21 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
     });
 
     return sorted;
-  }, [orders]);
+  }, [filteredOrders]);
 
-  // Overall metrics across all past orders
+  // Overall metrics across filtered past orders
   const overallMetrics = useMemo(() => {
-    const totalSpent = orders.reduce((sum, o) => sum + o.totalAmount, 0);
-    const totalOrders = orders.length;
-    const totalMeals = orders.reduce(
+    const totalSpent = filteredOrders.reduce((sum, o) => sum + o.totalAmount, 0);
+    const totalOrders = filteredOrders.length;
+    const totalMeals = filteredOrders.reduce(
       (sum, o) => sum + o.items.reduce((iSum, i) => iSum + i.quantity, 0),
       0
     );
-    const totalPoints = orders.reduce((sum, o) => sum + (o.pointsEarned || 0), 0);
+    const totalPoints = filteredOrders.reduce((sum, o) => sum + (o.pointsEarned || 0), 0);
     const averageTicket = totalOrders > 0 ? Math.round(totalSpent / totalOrders) : 0;
 
     return { totalSpent, totalOrders, totalMeals, totalPoints, averageTicket };
-  }, [orders]);
+  }, [filteredOrders]);
 
   // Active metrics based on selected month filter
   const activeMetrics = useMemo(() => {
@@ -390,12 +563,20 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
               </div>
             </div>
 
-            <div className="text-right sm:text-left">
-              <span className="text-xs text-orange-200/80 block">Pickup Location</span>
-              <span className="text-sm font-bold text-white flex items-center gap-1 sm:justify-start justify-end">
-                <MapPin className="w-3.5 h-3.5 text-orange-400" />
-                {displayOrder.locationName}
-              </span>
+            <div className="flex flex-col sm:items-end gap-2 text-right sm:text-left">
+              <div>
+                <span className="text-xs text-orange-200/80 block">Pickup Location</span>
+                <span className="text-sm font-bold text-white flex items-center gap-1 sm:justify-end justify-start">
+                  <MapPin className="w-3.5 h-3.5 text-orange-400" />
+                  {displayOrder.locationName}
+                </span>
+              </div>
+              <WhatsAppShareButton
+                order={displayOrder}
+                variant="primary"
+                className="mt-1 shadow-sm"
+                label="Share to WhatsApp"
+              />
             </div>
           </div>
 
@@ -690,27 +871,35 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
                 Current Order Items ({displayOrder.items.length})
               </h4>
 
-              {/* Quick Reorder button on active order */}
-              <button
-                type="button"
-                data-testid="quick-reorder-btn"
-                aria-label="Quick Reorder"
-                onClick={() => handleReorderClick(displayOrder)}
-                className="flex items-center gap-1.5 text-xs font-bold text-orange-700 hover:text-orange-900 bg-orange-100/70 hover:bg-orange-200/80 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
-                title="Quick Reorder: Automatically populate cart with items from this order"
-              >
-                {reorderedOrderId === displayOrder.id ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
-                    <span>Added to Cart!</span>
-                  </>
-                ) : (
-                  <>
-                    <RotateCcw className="w-3.5 h-3.5 text-orange-600" />
-                    <span>Quick Reorder</span>
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-2">
+                <WhatsAppShareButton
+                  order={displayOrder}
+                  variant="compact"
+                  label="Share to WhatsApp"
+                />
+
+                {/* Quick Reorder button on active order */}
+                <button
+                  type="button"
+                  data-testid="quick-reorder-btn"
+                  aria-label="Quick Reorder"
+                  onClick={() => handleReorderClick(displayOrder)}
+                  className="flex items-center gap-1.5 text-xs font-bold text-orange-700 hover:text-orange-900 bg-orange-100/70 hover:bg-orange-200/80 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                  title="Quick Reorder: Automatically populate cart with items from this order"
+                >
+                  {reorderedOrderId === displayOrder.id ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
+                      <span>Added to Cart!</span>
+                    </>
+                  ) : (
+                    <>
+                      <RotateCcw className="w-3.5 h-3.5 text-orange-600" />
+                      <span>Quick Reorder</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             <div className="space-y-2.5">
@@ -773,7 +962,7 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
               <Receipt className="w-5 h-5 text-orange-600" />
               <span>Past Orders History</span>
               <span className="text-xs bg-orange-50 text-orange-950 font-bold px-2 py-0.5 rounded-full border border-orange-200/80">
-                {orders.length} {orders.length === 1 ? 'order' : 'orders'}
+                {isAnyFilterActive ? `${filteredOrders.length} of ${orders.length} orders` : `${orders.length} ${orders.length === 1 ? 'order' : 'orders'}`}
               </span>
             </h3>
             <p className="text-xs text-stone-500">
@@ -834,8 +1023,15 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
                 </div>
               </div>
 
-              {/* Prominent Quick Reorder Button */}
-              <div className="shrink-0 flex items-center gap-2">
+              {/* Action buttons: WhatsApp share & Quick Reorder */}
+              <div className="shrink-0 flex flex-wrap items-center gap-2">
+                <WhatsAppShareButton
+                  order={previousOrder}
+                  variant="primary"
+                  className="w-full sm:w-auto px-4 py-2.5"
+                  label="Share to WhatsApp"
+                />
+
                 <button
                   type="button"
                   data-testid="quick-reorder-btn"
@@ -865,6 +1061,346 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
           </div>
         )}
 
+        {/* Search Bar & Filter Controls for Past Orders */}
+        <div className="bg-white rounded-2xl border border-stone-200/90 shadow-2xs p-4 sm:p-5 space-y-3.5">
+          {/* Main Search Row */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            {/* Search Input for Dish Name */}
+            <div className="relative flex-1">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
+                <Search className="w-4 h-4" />
+              </div>
+              <input
+                type="text"
+                data-testid="past-orders-search-input"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search orders by dish name (e.g., Chapo, Beef Stew, Ndengu)..."
+                className="w-full pl-10 pr-9 py-2.5 bg-stone-50 hover:bg-stone-50/80 focus:bg-white text-stone-900 placeholder-stone-400 text-xs sm:text-sm rounded-xl border border-stone-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-stone-400 hover:text-stone-700 cursor-pointer"
+                  title="Clear search text"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            {/* Filter Toggle Button */}
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  sounds.playTap();
+                  setIsFilterPanelOpen((prev) => !prev);
+                }}
+                className={`flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border transition-all cursor-pointer ${
+                  isFilterPanelOpen || (activeFilterCount > 0 && !searchQuery) || activeFilterCount > 1
+                    ? 'bg-orange-500 text-white border-orange-600 shadow-sm'
+                    : 'bg-stone-100 hover:bg-stone-200/80 text-stone-800 border-stone-200'
+                }`}
+                title="Filter by Date Range and Price"
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                <span>Filters</span>
+                {activeFilterCount > 0 && (
+                  <span className="w-5 h-5 rounded-full bg-white text-orange-600 text-[10px] font-black flex items-center justify-center shadow-xs">
+                    {activeFilterCount}
+                  </span>
+                )}
+                {isFilterPanelOpen ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
+
+              {isAnyFilterActive && (
+                <button
+                  type="button"
+                  data-testid="past-orders-clear-filters-btn"
+                  onClick={handleClearAllFilters}
+                  className="px-3 py-2.5 rounded-xl text-xs font-semibold text-stone-600 hover:text-rose-600 hover:bg-rose-50 border border-stone-200 hover:border-rose-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title="Clear all active filters"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Reset</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Quick Dish Suggestions Pill Bar */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar">
+            <span className="text-[11px] font-bold text-stone-400 flex items-center gap-1 shrink-0 mr-1">
+              <Tag className="w-3 h-3 text-stone-400" />
+              Dishes:
+            </span>
+            {popularDishes.map((dish) => {
+              const isSelected = searchQuery.toLowerCase() === dish.toLowerCase();
+              return (
+                <button
+                  key={dish}
+                  type="button"
+                  onClick={() => handleToggleDishFilter(dish)}
+                  className={`shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1 ${
+                    isSelected
+                      ? 'bg-orange-600 text-white shadow-2xs font-bold'
+                      : 'bg-stone-100 text-stone-700 hover:bg-stone-200/70 border border-stone-200/60'
+                  }`}
+                >
+                  <span>{dish}</span>
+                  {isSelected && <X className="w-3 h-3 stroke-[2.5]" />}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Expandable Filter Panel: Date Range & Price Range */}
+          {isFilterPanelOpen && (
+            <div className="pt-3 border-t border-stone-100 grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-1">
+              {/* Date Range Section */}
+              <div className="space-y-2.5 bg-stone-50/80 p-3.5 rounded-xl border border-stone-200/80">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-extrabold text-stone-800 flex items-center gap-1.5">
+                    <CalendarRange className="w-3.5 h-3.5 text-orange-600" />
+                    <span>Date Range</span>
+                  </label>
+                  {(dateStart || dateEnd) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDateStart('');
+                        setDateEnd('');
+                        setDatePreset('all');
+                      }}
+                      className="text-[10px] text-orange-700 hover:text-orange-900 font-semibold cursor-pointer"
+                    >
+                      Clear Dates
+                    </button>
+                  )}
+                </div>
+
+                {/* Date Presets */}
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: 'all', label: 'All Time' },
+                    { id: '7days', label: 'Last 7 Days' },
+                    { id: '30days', label: 'Last 30 Days' },
+                    { id: 'this-month', label: 'This Month' },
+                    { id: 'last-month', label: 'Last Month' },
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleDatePreset(p.id as any)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                        datePreset === p.id && !dateStart && !dateEnd && p.id === 'all'
+                          ? 'bg-stone-800 text-white'
+                          : datePreset === p.id && (dateStart || dateEnd)
+                          ? 'bg-orange-600 text-white'
+                          : 'bg-white text-stone-600 hover:bg-stone-200/70 border border-stone-200'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Custom Date Inputs */}
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div>
+                    <span className="block text-[10px] font-bold text-stone-500 mb-1">From Date</span>
+                    <input
+                      type="date"
+                      data-testid="past-orders-date-start"
+                      value={dateStart}
+                      onChange={(e) => {
+                        setDateStart(e.target.value);
+                        setDatePreset('custom');
+                      }}
+                      className="w-full px-2.5 py-1.5 bg-white text-stone-800 text-xs rounded-lg border border-stone-200 focus:border-orange-500 focus:ring-1 focus:ring-orange-500/20 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-bold text-stone-500 mb-1">To Date</span>
+                    <input
+                      type="date"
+                      data-testid="past-orders-date-end"
+                      value={dateEnd}
+                      onChange={(e) => {
+                        setDateEnd(e.target.value);
+                        setDatePreset('custom');
+                      }}
+                      className="w-full px-2.5 py-1.5 bg-white text-stone-800 text-xs rounded-lg border border-stone-200 focus:border-orange-500 focus:ring-1 focus:ring-orange-500/20 outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Price Range Section */}
+              <div className="space-y-2.5 bg-stone-50/80 p-3.5 rounded-xl border border-stone-200/80">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-extrabold text-stone-800 flex items-center gap-1.5">
+                    <Coins className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Price Range (KES)</span>
+                  </label>
+                  {(minPrice || maxPrice) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMinPrice('');
+                        setMaxPrice('');
+                        setPricePreset('all');
+                      }}
+                      className="text-[10px] text-orange-700 hover:text-orange-900 font-semibold cursor-pointer"
+                    >
+                      Clear Price
+                    </button>
+                  )}
+                </div>
+
+                {/* Price Presets */}
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: 'all', label: 'Any Price' },
+                    { id: 'under-300', label: '< KES 300' },
+                    { id: '300-600', label: 'KES 300-600' },
+                    { id: 'over-600', label: '> KES 600' },
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handlePricePreset(p.id as any)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                        pricePreset === p.id && !minPrice && !maxPrice && p.id === 'all'
+                          ? 'bg-stone-800 text-white'
+                          : pricePreset === p.id && (minPrice || maxPrice)
+                          ? 'bg-orange-600 text-white'
+                          : 'bg-white text-stone-600 hover:bg-stone-200/70 border border-stone-200'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Custom Min / Max Price Inputs */}
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div>
+                    <span className="block text-[10px] font-bold text-stone-500 mb-1">Min (KES)</span>
+                    <input
+                      type="number"
+                      min="0"
+                      data-testid="past-orders-min-price"
+                      value={minPrice}
+                      onChange={(e) => {
+                        setMinPrice(e.target.value);
+                        setPricePreset('custom');
+                      }}
+                      placeholder="e.g. 200"
+                      className="w-full px-2.5 py-1.5 bg-white text-stone-800 text-xs rounded-lg border border-stone-200 focus:border-orange-500 focus:ring-1 focus:ring-orange-500/20 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-bold text-stone-500 mb-1">Max (KES)</span>
+                    <input
+                      type="number"
+                      min="0"
+                      data-testid="past-orders-max-price"
+                      value={maxPrice}
+                      onChange={(e) => {
+                        setMaxPrice(e.target.value);
+                        setPricePreset('custom');
+                      }}
+                      placeholder="e.g. 600"
+                      className="w-full px-2.5 py-1.5 bg-white text-stone-800 text-xs rounded-lg border border-stone-200 focus:border-orange-500 focus:ring-1 focus:ring-orange-500/20 outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Active Filter Badges Bar */}
+          {isAnyFilterActive && (
+            <div className="pt-2 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-stone-500 font-semibold text-[11px]">Active Filters:</span>
+
+                {searchQuery.trim() && (
+                  <span className="inline-flex items-center gap-1 bg-orange-100 text-orange-900 font-semibold px-2.5 py-0.5 rounded-full text-[11px] border border-orange-200">
+                    <span>Dish: &ldquo;{searchQuery.trim()}&rdquo;</span>
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="hover:text-orange-950 cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                )}
+
+                {(dateStart || dateEnd) && (
+                  <span className="inline-flex items-center gap-1 bg-blue-100 text-blue-900 font-semibold px-2.5 py-0.5 rounded-full text-[11px] border border-blue-200">
+                    <span>
+                      Date: {dateStart || 'Start'} → {dateEnd || 'Today'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDateStart('');
+                        setDateEnd('');
+                        setDatePreset('all');
+                      }}
+                      className="hover:text-blue-950 cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                )}
+
+                {(minPrice !== '' || maxPrice !== '') && (
+                  <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-900 font-semibold px-2.5 py-0.5 rounded-full text-[11px] border border-amber-200">
+                    <span>
+                      Price: KES {minPrice || '0'} - {maxPrice ? `KES ${maxPrice}` : 'Any'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMinPrice('');
+                        setMaxPrice('');
+                        setPricePreset('all');
+                      }}
+                      className="hover:text-amber-950 cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] text-stone-500 font-medium">
+                  Found <strong className="text-stone-800">{filteredOrders.length}</strong> of{' '}
+                  {orders.length} orders
+                </span>
+                <button
+                  type="button"
+                  onClick={handleClearAllFilters}
+                  className="text-[11px] text-rose-600 hover:text-rose-800 font-bold underline cursor-pointer"
+                >
+                  Clear all
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* Monthly Spending & Dining Frequency Dashboard */}
         <div className="bg-stone-900 text-white rounded-2xl p-5 border border-stone-800 shadow-md space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-800 pb-4">
@@ -889,7 +1425,9 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
               <span className="text-[11px] bg-stone-800 text-stone-300 font-medium px-2.5 py-1 rounded-lg border border-stone-700/60 flex items-center gap-1.5">
                 <CalendarDays className="w-3.5 h-3.5 text-orange-400" />
                 <span>
-                  {selectedMonth === 'all'
+                  {isAnyFilterActive
+                    ? `Filtered Results (${filteredOrders.length} ${filteredOrders.length === 1 ? 'Order' : 'Orders'})`
+                    : selectedMonth === 'all'
                     ? `All Time (${monthlyGroups.length} Active Months)`
                     : monthlyGroups.find((g) => g.monthKey === selectedMonth)?.monthName || selectedMonth}
                 </span>
@@ -1030,7 +1568,7 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
                   : 'bg-stone-800 text-stone-300 hover:bg-stone-700/80 hover:text-white border border-stone-700/50'
               }`}
             >
-              All Months ({orders.length})
+              All Months ({filteredOrders.length})
             </button>
 
             {monthlyGroups.map((grp) => (
@@ -1058,19 +1596,40 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
 
         {/* Categorized Monthly Groups Section */}
         <div className="space-y-6">
-          {displayedGroups.length === 0 ? (
+          {filteredOrders.length === 0 ? (
+            <div className="text-center py-12 bg-white rounded-2xl border border-stone-200 p-6 sm:p-8 space-y-3.5 shadow-2xs">
+              <div className="w-12 h-12 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center mx-auto border border-orange-100">
+                <Search className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="font-extrabold text-stone-800 text-base">No historical orders match your search</h4>
+                <p className="text-xs text-stone-500 max-w-md mx-auto">
+                  We couldn&apos;t find any orders matching your selected dish name, date range, or price criteria. Try adjusting or clearing your filters.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="past-orders-clear-filters-btn"
+                onClick={handleClearAllFilters}
+                className="px-4 py-2 bg-gradient-to-r from-orange-600 to-rose-600 hover:from-orange-500 hover:to-rose-500 text-white rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset All Filters</span>
+              </button>
+            </div>
+          ) : displayedGroups.length === 0 ? (
             <div className="text-center py-10 bg-white rounded-2xl border border-stone-200 p-6 space-y-3">
               <Calendar className="w-10 h-10 text-stone-400 mx-auto" />
               <h4 className="font-bold text-stone-800 text-base">No orders found for this selected month</h4>
               <p className="text-xs text-stone-500 max-w-sm mx-auto">
-                You haven&apos;t placed any meals during this month period.
+                No orders match your active search criteria in this specific month.
               </p>
               <button
                 type="button"
                 onClick={() => setSelectedMonth('all')}
                 className="px-4 py-2 bg-orange-600 text-white rounded-xl text-xs font-bold hover:bg-orange-700 transition-colors cursor-pointer"
               >
-                View All Months
+                View All Matching Months ({filteredOrders.length})
               </button>
             </div>
           ) : (
@@ -1182,14 +1741,42 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
                                   </span>
                                 </div>
 
-                                {/* Summary of dish names */}
+                                {/* Summary of dish names with search highlight */}
                                 <p className="text-xs text-stone-500 line-clamp-1">
-                                  {ord.items.map((i) => `${i.quantity}x ${i.menuItem.name}`).join(', ')}
+                                  {ord.items.map((i, itemIdx) => {
+                                    const q = searchQuery.toLowerCase().trim();
+                                    const isMatch = Boolean(
+                                      q &&
+                                        (i.menuItem.name.toLowerCase().includes(q) ||
+                                          i.menuItem.description?.toLowerCase().includes(q) ||
+                                          i.customizations?.some((c) => c.name.toLowerCase().includes(q)))
+                                    );
+                                    return (
+                                      <span key={i.id || itemIdx}>
+                                        {itemIdx > 0 && ', '}
+                                        <span
+                                          className={
+                                            isMatch
+                                              ? 'font-bold text-orange-700 bg-orange-100/90 px-1 py-0.5 rounded'
+                                              : ''
+                                          }
+                                        >
+                                          {i.quantity}x {i.menuItem.name}
+                                        </span>
+                                      </span>
+                                    );
+                                  })}
                                 </p>
                               </div>
 
-                              {/* Actions: Quick Reorder button & Details expand toggle */}
-                              <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                              {/* Actions: WhatsApp Share, Quick Reorder button & Details expand toggle */}
+                              <div className="flex items-center gap-2 self-end sm:self-auto shrink-0 flex-wrap sm:flex-nowrap">
+                                <WhatsAppShareButton
+                                  order={ord}
+                                  variant="compact"
+                                  label="Share"
+                                />
+
                                 <button
                                   type="button"
                                   onClick={() => toggleOrderDetails(ord.id)}
@@ -1281,7 +1868,7 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
 
                                 <div className="flex flex-wrap items-center justify-between text-xs text-stone-600 pt-2 border-t border-stone-200">
                                   <span>Pickup Counter: {ord.locationName}</span>
-                                  <div className="flex items-center gap-3">
+                                  <div className="flex items-center gap-2 flex-wrap">
                                     {ord.pointsEarned > 0 && (
                                       <span className="text-amber-700 font-semibold flex items-center gap-1 text-[11px]">
                                         <Sparkles className="w-3 h-3 text-orange-500" />
@@ -1291,12 +1878,17 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
                                     <span className="font-black text-stone-900 text-sm font-display">
                                       Total: KES {ord.totalAmount}
                                     </span>
+                                    <WhatsAppShareButton
+                                      order={ord}
+                                      variant="compact"
+                                      label="Share to WhatsApp"
+                                    />
                                     <button
                                       type="button"
                                       data-testid="quick-reorder-btn"
                                       aria-label="Quick Reorder"
                                       onClick={() => handleReorderClick(ord)}
-                                      className={`ml-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 shadow-2xs ${
+                                      className={`ml-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 shadow-2xs ${
                                         isReordered
                                           ? 'bg-emerald-600 text-white'
                                           : 'bg-gradient-to-r from-orange-600 to-rose-600 hover:from-orange-500 hover:to-rose-500 text-white'
