@@ -62,10 +62,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [isVerifying, setIsVerifying] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  if (!isOpen) return null;
-
   // Success view state to keep checkout modal open on success
+  // (must stay ABOVE the early return below, or React throws a hooks-order error)
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
+
+  if (!isOpen) return null;
 
   // Trigger STK Push flow
   const handleInitiateMpesa = () => {

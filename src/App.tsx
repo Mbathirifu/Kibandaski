@@ -150,6 +150,9 @@ export default function App() {
   };
 
   const handleUpdateQuantity = (cartItemId: string, newQty: number) => {
+    // Reward items were paid for with points, so they can't be increased for free
+    const existing = cartItems.find((i) => i.id === cartItemId);
+    if (existing && existing.menuItem.id.startsWith('reward-') && newQty > existing.quantity) return;
     if (newQty <= 0) {
       handleRemoveFromCart(cartItemId);
     } else {
@@ -185,7 +188,7 @@ export default function App() {
     // Update loyalty points
     const earned = newOrder.pointsEarned;
     const currentPts = getLoyaltyPoints();
-    const discountSpent = usePointsDiscount ? 100 : 0;
+    const discountSpent = newOrder.discountAmount > 0 ? 100 : 0;
     const newPts = Math.max(0, currentPts - discountSpent + earned);
     setLoyaltyPoints(newPts);
     setLoyaltyPointsState(newPts);
@@ -214,37 +217,24 @@ export default function App() {
       packing: 'ready',
     };
 
-    let targetOrder: Order | null = null;
-    let previousStatus: 'cooking' | 'packing' | 'ready' | 'received' = 'cooking';
-    let nextStatus: 'cooking' | 'packing' | 'ready' = 'ready';
+    // Work out the update from current state (not inside a state updater),
+    // so the notification below always receives the updated order.
+    const current =
+      orders.find((o) => o.id === orderId) ||
+      (activeOrder && activeOrder.id === orderId ? activeOrder : null);
+    if (!current) return;
 
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id === orderId) {
-          previousStatus = o.status as any;
-          const next = nextStates[o.status] || 'ready';
-          nextStatus = next;
-          targetOrder = { ...o, status: next };
-          saveOrder(targetOrder);
-          return targetOrder;
-        }
-        return o;
-      })
-    );
+    const nextStatus = nextStates[current.status];
+    if (!nextStatus) return; // already ready or picked up
 
-    setActiveOrder((prev) => {
-      if (prev && prev.id === orderId) {
-        const next = nextStates[prev.status] || 'ready';
-        const updated = { ...prev, status: next };
-        saveOrder(updated);
-        return updated;
-      }
-      return prev;
+    const updated: Order = { ...current, status: nextStatus };
+    saveOrder(updated);
+    setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
+    setActiveOrder((prev) => (prev && prev.id === orderId ? updated : prev));
+
+    notifications.notifyOrderStatusChange(updated, nextStatus, {
+      previousStatus: current.status as any,
     });
-
-    if (targetOrder) {
-      notifications.notifyOrderStatusChange(targetOrder, nextStatus, { previousStatus });
-    }
   };
 
   // Post-order feedback handler
@@ -317,6 +307,8 @@ export default function App() {
     setCartItems((prev) => {
       const updated = [...prev];
       orderToReorder.items.forEach((item) => {
+        // Reward items were free one-time claims, so don't re-add them
+        if (item.menuItem.id.startsWith('reward-')) return;
         const customPriceTotal = (item.customizations || []).reduce((acc, c) => acc + c.price, 0);
         const unitPrice = item.unitPrice || item.menuItem.price + customPriceTotal;
         const cartItemId = `${item.menuItem.id}-${(item.customizations || [])
@@ -370,26 +362,35 @@ export default function App() {
   // Loyalty Reward Redemption
   const handleRedeemReward = (reward: LoyaltyReward) => {
     const currentPts = getLoyaltyPoints();
-    if (currentPts >= reward.pointsCost) {
-      const nextPts = currentPts - reward.pointsCost;
-      setLoyaltyPoints(nextPts);
-      setLoyaltyPointsState(nextPts);
+    if (currentPts < reward.pointsCost) return;
 
-      // If it's a food reward, automatically add it as a free item to the cart!
-      if (reward.id === 'rew-avo') {
-        const chapoItem = menuItems.find((m) => m.id === 'kb-01');
-        if (chapoItem) {
-          handleAddToCart(chapoItem, [{ id: 'opt-avo', name: 'Claimed Free Avocado Slice', price: 0 }]);
-        }
-      } else if (reward.id === 'rew-chapo') {
-        const survivorItem = menuItems.find((m) => m.id === 'kb-06');
-        if (survivorItem) {
-          handleAddToCart(survivorItem, [{ id: 'opt-free-chapo', name: 'Claimed Free Flaky Chapo', price: 0 }]);
-        }
-      } else if (reward.id === 'rew-voucher-100') {
-        setUsePointsDiscount(true);
-      }
+    // Voucher: points are deducted once, at checkout, when the discount is applied
+    if (reward.id === 'rew-voucher-100') {
+      setUsePointsDiscount(true);
+      return;
     }
+
+    // Food rewards: add a genuinely free (KES 0) line item to the bag
+    const rewardDefs: Record<string, { baseId: string; name: string }> = {
+      'rew-avo': { baseId: 'kb-01', name: 'Free Avocado Slice (Chapo Club reward)' },
+      'rew-chapo': { baseId: 'kb-06', name: 'Free Flaky Chapo (Chapo Club reward)' },
+    };
+    const def = rewardDefs[reward.id];
+    if (def) {
+      const base = menuItems.find((m) => m.id === def.baseId) || menuItems[0];
+      if (!base) return;
+      handleAddToCart({
+        ...base,
+        id: `reward-${reward.id}`,
+        name: def.name,
+        price: 0,
+        customizations: [],
+      });
+    }
+
+    const nextPts = currentPts - reward.pointsCost;
+    setLoyaltyPoints(nextPts);
+    setLoyaltyPointsState(nextPts);
   };
 
   // New review submitted

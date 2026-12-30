@@ -12,14 +12,32 @@ interface ChefCalendarModalProps {
   onBookingConfirmed: (booking: ChefBooking) => void;
 }
 
+const toYMD = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// Next N days starting tomorrow (chefs need at least a day's notice)
+const getUpcomingDates = (count: number) => {
+  const today = new Date();
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i + 1);
+    return {
+      date: toYMD(d),
+      day: d.toLocaleDateString('en-US', { weekday: 'short' }),
+      num: String(d.getDate()),
+      month: d.toLocaleDateString('en-US', { month: 'short' }),
+    };
+  });
+};
+
 export const ChefCalendarModal: React.FC<ChefCalendarModalProps> = ({
   chef,
   isOpen,
   onClose,
   onBookingConfirmed,
 }) => {
-  // Calendar dates for current display (October 2026)
-  const [selectedDate, setSelectedDate] = useState('2026-10-12');
+  // Rolling window of upcoming dates
+  const dateOptions = getUpcomingDates(14);
+  const [selectedDate, setSelectedDate] = useState(dateOptions[0].date);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<'lunch' | 'dinner' | 'all-day'>('lunch');
   const [selectedPackageId, setSelectedPackageId] = useState(chef.packages[0]?.id || '');
   const [guestCount, setGuestCount] = useState(12);
@@ -32,17 +50,6 @@ export const ChefCalendarModal: React.FC<ChefCalendarModalProps> = ({
 
   const currentSlots: CalendarSlot[] = getCalendarSlots(chef.id);
   
-  // Available dates in demo window
-  const dateOptions = [
-    { date: '2026-10-10', day: 'Sat', num: '10' },
-    { date: '2026-10-11', day: 'Sun', num: '11' },
-    { date: '2026-10-12', day: 'Mon', num: '12' },
-    { date: '2026-10-13', day: 'Tue', num: '13' },
-    { date: '2026-10-14', day: 'Wed', num: '14' },
-    { date: '2026-10-15', day: 'Thu', num: '15' },
-    { date: '2026-10-16', day: 'Fri', num: '16' },
-  ];
-
   // Check slot status for selectedDate
   const lunchSlot = currentSlots.find((s) => s.date === selectedDate && s.timeSlot === 'lunch');
   const dinnerSlot = currentSlots.find((s) => s.date === selectedDate && s.timeSlot === 'dinner');
@@ -150,7 +157,7 @@ export const ChefCalendarModal: React.FC<ChefCalendarModalProps> = ({
           <div>
             <label className="text-xs font-bold text-stone-800 uppercase tracking-wider block mb-2 flex items-center gap-1.5">
               <CalendarIcon className="w-3.5 h-3.5 text-amber-600" />
-              <span>1. Choose Date (October 2026)</span>
+              <span>1. Choose Date (Next 14 Days)</span>
             </label>
 
             <div className="grid grid-cols-7 gap-2">
@@ -178,6 +185,7 @@ export const ChefCalendarModal: React.FC<ChefCalendarModalProps> = ({
                   >
                     <span className="text-[10px] uppercase">{d.day}</span>
                     <span className="text-base font-black font-display">{d.num}</span>
+                    <span className="text-[9px] uppercase opacity-70">{d.month}</span>
                     {allDayBooked ? (
                       <span className="text-[8px] text-rose-500 font-bold mt-0.5">FULL</span>
                     ) : (
