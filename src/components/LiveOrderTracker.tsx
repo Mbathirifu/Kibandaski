@@ -38,6 +38,7 @@ import { sounds } from '../services/sound';
 import { notifications } from '../services/notifications';
 import { PostOrderFeedback } from './PostOrderFeedback';
 import { WhatsAppShareButton } from './WhatsAppShareButton';
+import { SendToKitchenButton } from './SendToKitchenButton';
 
 export interface MonthlyOrderGroup {
   monthKey: string;
@@ -574,6 +575,7 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
                   {displayOrder.locationName}
                 </span>
               </div>
+              <SendToKitchenButton order={displayOrder} className="mt-1" />
               <WhatsAppShareButton
                 order={displayOrder}
                 variant="primary"

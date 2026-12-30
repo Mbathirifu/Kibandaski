@@ -20,6 +20,7 @@ import { CartItem, PaymentMethod, PickupLocation, Order } from '../types';
 import { sounds } from '../services/sound';
 import { notifications } from '../services/notifications';
 import { WhatsAppShareButton } from './WhatsAppShareButton';
+import { SendToKitchenButton } from './SendToKitchenButton';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -238,6 +239,19 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <span>+{completedOrder.pointsEarned} Pts</span>
                   </div>
                 )}
+              </div>
+
+              {/* Send the order to the kitchen on WhatsApp */}
+              <div className="bg-stone-950 border border-emerald-500/50 p-4 rounded-2xl space-y-2.5">
+                <div>
+                  <h4 className="font-extrabold text-xs sm:text-sm text-white">
+                    Send your order to the kitchen
+                  </h4>
+                  <p className="text-[11px] text-stone-300">
+                    Tap below to open WhatsApp with your order ready to send. The kitchen starts once they receive it.
+                  </p>
+                </div>
+                <SendToKitchenButton order={completedOrder} className="w-full py-3" />
               </div>
 
               {/* Share to WhatsApp Feature Spotlight */}
