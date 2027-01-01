@@ -15,12 +15,14 @@ import {
   Clock,
   RotateCcw,
   BellRing,
+  Copy,
 } from 'lucide-react';
 import { CartItem, PaymentMethod, PickupLocation, Order } from '../types';
 import { sounds } from '../services/sound';
 import { notifications } from '../services/notifications';
 import { WhatsAppShareButton } from './WhatsAppShareButton';
 import { SendToKitchenButton } from './SendToKitchenButton';
+import { MPESA_TILL_NUMBER } from '../data/vendor';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -44,7 +46,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   onOrderCompleted,
 }) => {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('mpesa');
-  const [phoneNumber, setPhoneNumber] = useState('0712 345 678');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [notes, setNotes] = useState('');
 
@@ -57,10 +59,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     });
   };
 
-  // STK Push Simulation States
-  const [isStkTriggered, setIsStkTriggered] = useState(false);
-  const [stkPin, setStkPin] = useState('');
-  const [isVerifying, setIsVerifying] = useState(false);
+  // M-Pesa manual Till payment
+  const [mpesaCode, setMpesaCode] = useState('');
+  const [copiedTill, setCopiedTill] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   // Success view state to keep checkout modal open on success
@@ -69,66 +70,63 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Trigger STK Push flow
-  const handleInitiateMpesa = () => {
-    if (!phoneNumber || phoneNumber.replace(/\s+/g, '').length < 10) {
-      setErrorMsg('Please enter a valid Safaricom phone number (e.g. 0712 345 678)');
+  // Customer pays to the Till on their own phone, then types the code from the M-Pesa SMS.
+  // The kitchen confirms the payment on the Till. The app never asks for an M-Pesa PIN.
+  const handleConfirmMpesa = () => {
+    const code = mpesaCode.trim().toUpperCase();
+    const phoneDigits = phoneNumber.replace(/\D/g, '');
+
+    if (phoneDigits.length < 10) {
+      setErrorMsg('Enter the Safaricom number you paid with (e.g. 0712 345 678)');
+      return;
+    }
+    if (!/^[A-Z0-9]{10}$/.test(code)) {
+      setErrorMsg('Enter the 10-character M-Pesa code from your confirmation SMS (e.g. QGH7X2K9LM)');
       return;
     }
     setErrorMsg('');
-    sounds.playMpesaPrompt();
-    setIsStkTriggered(true);
+    sounds.playSuccess();
+    try {
+      confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+    } catch {}
+
+    const trimmedNotes = notes.trim();
+    const order: Order = {
+      id: 'ord-' + Date.now(),
+      tokenNumber: 'KB-' + Math.floor(100 + Math.random() * 900),
+      items,
+      totalAmount,
+      discountAmount,
+      paymentMethod: 'mpesa',
+      paymentStatus: 'pending_verification' as any,
+      mpesaReceipt: code,
+      mpesaPhone: phoneNumber.trim(),
+      locationId: selectedLocation.id,
+      locationName: selectedLocation.name,
+      status: 'cooking',
+      createdAt: Date.now(),
+      readyEtaMinutes: 5,
+      isOfflineQueued: isOffline,
+      pointsEarned: Math.floor(totalAmount / 10),
+      notes: trimmedNotes || undefined,
+      allergyNotes: trimmedNotes || undefined,
+      deliveryNotes: trimmedNotes || undefined,
+    };
+
+    setCompletedOrder(order);
   };
 
-  // Complete M-Pesa PIN entry & Daraja confirmation
-  const handleConfirmMpesaPin = () => {
-    if (stkPin.length < 4) {
-      setErrorMsg('Enter your 4-digit M-Pesa PIN');
-      return;
+  const handleCopyTill = () => {
+    sounds.playTap();
+    const write = navigator.clipboard?.writeText(MPESA_TILL_NUMBER);
+    if (write) {
+      write
+        .then(() => {
+          setCopiedTill(true);
+          setTimeout(() => setCopiedTill(false), 2000);
+        })
+        .catch(() => {});
     }
-    setErrorMsg('');
-    setIsVerifying(true);
-
-    setTimeout(() => {
-      setIsVerifying(false);
-      sounds.playSuccess();
-      try {
-        confetti({
-          particleCount: 80,
-          spread: 70,
-          origin: { y: 0.6 },
-        });
-      } catch {}
-
-      const randomCode = 'SI' + Math.floor(10000000 + Math.random() * 90000000).toString(36).toUpperCase().slice(0, 8);
-      const tokenNumber = 'KB-' + Math.floor(100 + Math.random() * 900);
-      const points = Math.floor(totalAmount / 10);
-
-      const trimmedNotes = notes.trim();
-      const order: Order = {
-        id: 'ord-' + Date.now(),
-        tokenNumber,
-        items,
-        totalAmount,
-        discountAmount,
-        paymentMethod: 'mpesa',
-        paymentStatus: 'completed',
-        mpesaReceipt: randomCode,
-        mpesaPhone: phoneNumber,
-        locationId: selectedLocation.id,
-        locationName: selectedLocation.name,
-        status: 'cooking',
-        createdAt: Date.now(),
-        readyEtaMinutes: 5,
-        isOfflineQueued: isOffline,
-        pointsEarned: points,
-        notes: trimmedNotes || undefined,
-        allergyNotes: trimmedNotes || undefined,
-        deliveryNotes: trimmedNotes || undefined,
-      };
-
-      setCompletedOrder(order);
-    }, 1800);
   };
 
   // Cash checkout
@@ -196,7 +194,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </h3>
               <p className="text-xs text-emerald-100 mt-1 max-w-xs mx-auto">
                 {completedOrder.paymentMethod === 'mpesa'
-                  ? 'M-Pesa payment verified. The jiko is sizzling!'
+                  ? 'M-Pesa code received. Send your order to the kitchen below and they will confirm payment on the till.'
                   : 'Order sent straight to the chef. Pay cash on counter pickup.'}
               </p>
             </div>
@@ -429,7 +427,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 type="button"
                 onClick={() => {
                   setPaymentMethod('mpesa');
-                  setIsStkTriggered(false);
+                  setErrorMsg('');
                   sounds.playTap();
                 }}
                 className={`p-3.5 rounded-xl border flex flex-col items-center gap-2 transition-all cursor-pointer text-center ${
@@ -443,7 +441,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
                 <div>
                   <div className="font-bold text-xs sm:text-sm text-stone-900">Lipa na M-Pesa</div>
-                  <div className="text-[11px] text-stone-500">Instant STK Push Prompt</div>
+                  <div className="text-[11px] text-stone-500">Pay to our Till, enter the code</div>
                 </div>
               </button>
 
@@ -452,7 +450,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 type="button"
                 onClick={() => {
                   setPaymentMethod('cash');
-                  setIsStkTriggered(false);
+                  setErrorMsg('');
                   sounds.playTap();
                 }}
                 className={`p-3.5 rounded-xl border flex flex-col items-center gap-2 transition-all cursor-pointer text-center ${
@@ -474,106 +472,76 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
           {/* Form details depending on payment method */}
           {paymentMethod === 'mpesa' ? (
-            <div className="space-y-4">
-              {!isStkTriggered ? (
-                <div className="bg-white p-4 rounded-xl border border-stone-200 space-y-3">
-                  <div>
-                    <label className="text-xs font-semibold text-stone-700 block mb-1">
-                      Safaricom Mobile Number (M-Pesa)
-                    </label>
-                    <div className="relative">
-                      <Smartphone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-600" />
-                      <input
-                        type="tel"
-                        value={phoneNumber}
-                        onChange={(e) => setPhoneNumber(e.target.value)}
-                        placeholder="07XX XXX XXX or 01XX XXX XXX"
-                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-semibold tracking-wider text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
-                      />
-                    </div>
-                    <p className="text-[11px] text-stone-500 mt-1">
-                      A prompt will pop up on your phone to authorize KES {totalAmount} to Kibandaksi Till 589201.
-                    </p>
-                  </div>
+            <div className="bg-white p-4 rounded-xl border border-stone-200 space-y-4">
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-2.5 text-emerald-950">
+                <div className="font-bold text-sm">Pay KES {totalAmount} with M-Pesa</div>
+                <ol className="list-decimal list-inside space-y-1 text-[12px] leading-relaxed">
+                  <li>
+                    Open <strong>M-Pesa</strong> &rarr; <strong>Lipa na M-Pesa</strong> &rarr;{' '}
+                    <strong>Buy Goods and Services</strong>
+                  </li>
+                  <li>
+                    Till number: <strong className="font-mono text-base">{MPESA_TILL_NUMBER}</strong>
+                  </li>
+                  <li>
+                    Amount: <strong>KES {totalAmount}</strong>
+                  </li>
+                  <li>
+                    Enter your PIN only on <strong>your phone&apos;s own M-Pesa prompt</strong>, never on this website
+                  </li>
+                  <li>Type the code from the confirmation SMS below</li>
+                </ol>
+                <button
+                  type="button"
+                  onClick={handleCopyTill}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold bg-white border border-emerald-300 text-emerald-900 px-3 py-1.5 rounded-lg hover:bg-emerald-100 cursor-pointer"
+                >
+                  {copiedTill ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedTill ? 'Till number copied' : 'Copy Till number'}</span>
+                </button>
+              </div>
 
-                  {errorMsg && (
-                    <div className="text-xs text-rose-600 font-medium">{errorMsg}</div>
-                  )}
-
-                  <button
-                    onClick={handleInitiateMpesa}
-                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-sm cursor-pointer flex items-center justify-center gap-2 active:scale-98"
-                  >
-                    <Smartphone className="w-4 h-4" />
-                    <span>Send M-Pesa STK Push (KES {totalAmount})</span>
-                  </button>
+              <div>
+                <label className="text-xs font-semibold text-stone-700 block mb-1">
+                  Safaricom number you paid with
+                </label>
+                <div className="relative">
+                  <Smartphone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-600" />
+                  <input
+                    type="tel"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    placeholder="07XX XXX XXX"
+                    className="w-full pl-9 pr-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-semibold tracking-wider text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+                  />
                 </div>
-              ) : (
-                /* Simulated Safaricom Phone STK Push Screen */
-                <div className="bg-stone-950 text-white p-5 rounded-2xl border-2 border-emerald-500/80 shadow-2xl relative animate-in fade-in zoom-in-95">
-                  <div className="flex items-center justify-between pb-3 border-b border-stone-800 text-xs">
-                    <span className="font-bold text-emerald-400 tracking-wider">SAFARICOM M-PESA SIMULATOR</span>
-                    <span className="text-[10px] text-stone-400">Simulated Daraja API</span>
-                  </div>
+              </div>
 
-                  <div className="py-4 text-center space-y-2">
-                    <div className="w-12 h-12 rounded-full bg-emerald-900/60 border border-emerald-500 flex items-center justify-center mx-auto text-emerald-300">
-                      <Smartphone className="w-6 h-6 animate-pulse" />
-                    </div>
-                    <h4 className="font-bold text-sm text-stone-100">
-                      Pay KES {totalAmount} to KIBANDAKSI TILL 589201?
-                    </h4>
-                    <p className="text-xs text-stone-400">
-                      Sent to: <span className="text-emerald-400 font-mono font-bold">{phoneNumber}</span>
-                    </p>
-                  </div>
+              <div>
+                <label className="text-xs font-semibold text-stone-700 block mb-1">
+                  M-Pesa confirmation code (from the SMS)
+                </label>
+                <input
+                  type="text"
+                  data-testid="mpesa-code-input"
+                  value={mpesaCode}
+                  maxLength={10}
+                  onChange={(e) => setMpesaCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                  placeholder="e.g. QGH7X2K9LM"
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-mono font-bold tracking-widest text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+                />
+              </div>
 
-                  {isVerifying ? (
-                    <div className="py-6 flex flex-col items-center justify-center gap-3">
-                      <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
-                      <span className="text-xs font-medium text-stone-300">
-                        Confirming payment with Safaricom network...
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <label className="text-xs text-stone-300 block text-center">
-                        Enter M-Pesa PIN (Simulate with any 4 digits):
-                      </label>
-                      <input
-                        type="password"
-                        maxLength={4}
-                        value={stkPin}
-                        onChange={(e) => setStkPin(e.target.value.replace(/\D/g, ''))}
-                        placeholder="••••"
-                        className="w-36 mx-auto block text-center tracking-[0.5em] text-xl font-bold py-2 bg-stone-900 border border-emerald-500 rounded-xl text-emerald-300 focus:outline-none"
-                        autoFocus
-                      />
+              {errorMsg && <div className="text-xs text-rose-600 font-medium">{errorMsg}</div>}
 
-                      {errorMsg && (
-                        <div className="text-xs text-rose-400 text-center font-medium">{errorMsg}</div>
-                      )}
-
-                      <div className="grid grid-cols-2 gap-2 pt-2">
-                        <button
-                          type="button"
-                          onClick={() => setIsStkTriggered(false)}
-                          className="py-2.5 rounded-xl bg-stone-800 text-stone-300 text-xs font-semibold hover:bg-stone-700 cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleConfirmMpesaPin}
-                          className="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-black cursor-pointer shadow-md"
-                        >
-                          Authorize Payment
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={handleConfirmMpesa}
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-sm cursor-pointer flex items-center justify-center gap-2 active:scale-98"
+              >
+                <Smartphone className="w-4 h-4" />
+                <span>I&apos;ve Paid - Place Order (KES {totalAmount})</span>
+              </button>
             </div>
           ) : (
             /* Cash at Pickup Flow */

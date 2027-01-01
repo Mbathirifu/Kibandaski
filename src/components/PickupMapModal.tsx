@@ -37,7 +37,7 @@ export const PickupMapModal: React.FC<PickupMapModalProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-stone-900 font-display tracking-tight">
-            Kibandaksi Pickup Hubs & Live Map
+            Kibandaski Pickup Hubs & Live Map
           </h2>
           <p className="text-xs sm:text-sm text-stone-500">
             Pinpoint the closest counter across Nairobi universities and tech districts for under-5-minute pickup.
@@ -283,7 +283,7 @@ export const PickupMapModal: React.FC<PickupMapModalProps> = ({
                 <ol className="list-decimal list-inside text-stone-600 space-y-1 text-[11px] leading-relaxed">
                   <li>Exit your campus hall or tech office building toward main road.</li>
                   <li>Head towards {activeLoc.address} (approx {activeLoc.walkMinutes} min walk or 2 min Boda ride).</li>
-                  <li>Look for the yellow-and-black &ldquo;KIBANDAKSI&rdquo; neon sign & clean takeaway counter.</li>
+                  <li>Look for the yellow-and-black &ldquo;KIBANDASKI&rdquo; neon sign & clean takeaway counter.</li>
                   <li>Show your order token to Mama Otis or Chef on duty for instant bag handoff!</li>
                 </ol>
               </div>

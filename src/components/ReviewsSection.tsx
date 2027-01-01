@@ -8,6 +8,33 @@ interface ReviewsSectionProps {
   onAddReview: (review: Review) => void;
 }
 
+const ReviewAvatar: React.FC<{ src?: string; name: string }> = ({ src, name }) => {
+  const [failed, setFailed] = useState(false);
+  const initials =
+    name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase())
+      .join('') || '?';
+
+  if (!src || failed) {
+    return (
+      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950 font-black text-sm flex items-center justify-center ring-2 ring-amber-100">
+        {initials}
+      </div>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={name}
+      onError={() => setFailed(true)}
+      className="w-10 h-10 rounded-full object-cover bg-stone-200 ring-2 ring-amber-100"
+    />
+  );
+};
+
 export const ReviewsSection: React.FC<ReviewsSectionProps> = ({ reviews, onAddReview }) => {
   const [filterType, setFilterType] = useState<string>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -28,6 +55,18 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({ reviews, onAddRe
     return true;
   });
 
+  // Ratings are calculated from the reviews actually on this page
+  const reviewCount = reviews.length;
+  const average = (pick: (r: Review) => number) =>
+    reviewCount ? reviews.reduce((sum, r) => sum + pick(r), 0) / reviewCount : 0;
+  const stats = {
+    overall: average((r) => r.rating),
+    portion: average((r) => r.metrics?.portion ?? r.rating),
+    value: average((r) => r.metrics?.value ?? r.rating),
+    hygiene: average((r) => r.metrics?.hygiene ?? r.rating),
+  };
+  const fmt = (n: number) => (reviewCount ? n.toFixed(1) : '-');
+
   const handleLike = (id: string, initialLikes: number) => {
     sounds.playTap();
     setLikesState((prev) => ({
@@ -46,15 +85,15 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({ reviews, onAddRe
       userName: name,
       userType,
       affiliation,
-      avatar: `https://images.unsplash.com/photo-${1534528741775 + Math.floor(Math.random() * 50)}?auto=format&fit=crop&w=200&q=80`,
+      avatar: '',
       rating,
       dishName,
       date: 'Just now',
       comment,
-      metrics: { taste: rating, portion: rating, value: 5.0, hygiene: 5.0 },
+      metrics: { taste: rating, portion: rating, value: rating, hygiene: rating },
       likes: 1,
-      isVerifiedDiner: true,
-      tags: ['Verified Diner', 'Fresh Review'],
+      isVerifiedDiner: false,
+      tags: ['Community Review'],
     };
 
     onAddReview(newRev);
@@ -72,44 +111,56 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({ reviews, onAddRe
           <div className="lg:col-span-5 space-y-2">
             <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 uppercase tracking-wider">
               <ShieldCheck className="w-4 h-4" />
-              <span>Campus & Tech Diner Credibility</span>
+              <span>Diner Reviews</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black font-display text-stone-900 tracking-tight">
-              Honest Reviews from Real Nairobi Diners
+              What Diners Are Saying
             </h1>
             <p className="text-xs sm:text-sm text-stone-500 leading-relaxed">
-              No artificial marketing hype. Read authentic feedback on portion sizes, hygiene standards, and value for money from UoN, JKUAT, and Westlands tech workers.
+              The ratings on this page are calculated from the reviews below. Ordered a meal? Rate it after pickup and your review is marked as coming from a real order.
             </p>
           </div>
 
-          {/* Rating Scores Grid */}
+          {/* Rating scores, calculated from the reviews below */}
           <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-stone-50 p-4 rounded-xl border border-stone-200/80">
             <div className="text-center p-2">
-              <div className="text-2xl sm:text-3xl font-black text-stone-900 font-display">4.9</div>
+              <div className="text-2xl sm:text-3xl font-black text-stone-900 font-display">{fmt(stats.overall)}</div>
               <div className="flex justify-center text-amber-500 my-1">
-                {'★★★★★'.split('').map((s, i) => (
-                  <span key={i} className="text-xs">★</span>
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <span key={i} className={`text-xs ${reviewCount && i < Math.round(stats.overall) ? '' : 'opacity-25'}`}>
+                    ★
+                  </span>
                 ))}
               </div>
-              <div className="text-[11px] text-stone-500">Overall Rating (480+)</div>
+              <div className="text-[11px] text-stone-500">
+                {reviewCount
+                  ? `Overall Rating (${reviewCount} ${reviewCount === 1 ? 'review' : 'reviews'})`
+                  : 'No reviews yet'}
+              </div>
             </div>
 
             <div className="text-center p-2 border-l border-stone-200">
-              <div className="text-xl sm:text-2xl font-black text-stone-900 font-display">5.0 / 5</div>
-              <div className="text-[11px] text-emerald-700 font-semibold mt-1">Huge Portions</div>
-              <div className="text-[10px] text-stone-500">Student Guarantee</div>
+              <div className="text-xl sm:text-2xl font-black text-stone-900 font-display">
+                {fmt(stats.portion)}{reviewCount ? ' / 5' : ''}
+              </div>
+              <div className="text-[11px] text-emerald-700 font-semibold mt-1">Portion Size</div>
+              <div className="text-[10px] text-stone-500">From diner ratings</div>
             </div>
 
             <div className="text-center p-2 border-l border-stone-200">
-              <div className="text-xl sm:text-2xl font-black text-stone-900 font-display">4.9 / 5</div>
+              <div className="text-xl sm:text-2xl font-black text-stone-900 font-display">
+                {fmt(stats.value)}{reviewCount ? ' / 5' : ''}
+              </div>
               <div className="text-[11px] text-amber-700 font-semibold mt-1">Value for Money</div>
-              <div className="text-[10px] text-stone-500">Under KES 200 Combos</div>
+              <div className="text-[10px] text-stone-500">From diner ratings</div>
             </div>
 
             <div className="text-center p-2 border-l border-stone-200">
-              <div className="text-xl sm:text-2xl font-black text-stone-900 font-display">4.8 / 5</div>
+              <div className="text-xl sm:text-2xl font-black text-stone-900 font-display">
+                {fmt(stats.hygiene)}{reviewCount ? ' / 5' : ''}
+              </div>
               <div className="text-[11px] text-emerald-700 font-semibold mt-1">Kitchen Hygiene</div>
-              <div className="text-[10px] text-stone-500">Eco Kraft Packaging</div>
+              <div className="text-[10px] text-stone-500">From diner ratings</div>
             </div>
           </div>
         </div>
@@ -163,11 +214,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({ reviews, onAddRe
                 {/* Author row */}
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-3">
-                    <img
-                      src={rev.avatar}
-                      alt={rev.userName}
-                      className="w-10 h-10 rounded-full object-cover bg-stone-200 ring-2 ring-amber-100"
-                    />
+                    <ReviewAvatar src={rev.avatar} name={rev.userName} />
                     <div>
                       <div className="flex items-center gap-1.5">
                         <h3 className="font-bold text-sm text-stone-900 font-display">{rev.userName}</h3>
@@ -332,7 +379,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({ reviews, onAddRe
                   type="submit"
                   className="px-5 py-2.5 bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold rounded-xl cursor-pointer shadow-sm transition-all"
                 >
-                  Publish Verified Review
+                  Publish Review
                 </button>
               </div>
             </form>

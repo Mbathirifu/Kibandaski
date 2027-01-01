@@ -138,7 +138,7 @@ export const ChefCalendarModal: React.FC<ChefCalendarModalProps> = ({
                   Verified Chef
                 </span>
               </div>
-              <p className="text-xs text-stone-500">Live Availability Calendar · Anti-Double Booking Guard</p>
+              <p className="text-xs text-stone-500">Pick a date and time slot · the chef confirms on WhatsApp</p>
             </div>
           </div>
 
@@ -201,7 +201,7 @@ export const ChefCalendarModal: React.FC<ChefCalendarModalProps> = ({
           <div>
             <label className="text-xs font-bold text-stone-800 uppercase tracking-wider block mb-2 flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-amber-600" />
-              <span>2. Select Time Window (Locked if Booked)</span>
+              <span>2. Select Time Window</span>
             </label>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -375,7 +375,7 @@ export const ChefCalendarModal: React.FC<ChefCalendarModalProps> = ({
               className="w-full sm:w-auto bg-stone-900 hover:bg-stone-800 text-white font-bold py-3 px-6 rounded-xl text-xs sm:text-sm transition-all shadow-md cursor-pointer flex items-center justify-center gap-2 active:scale-98"
             >
               <ShieldCheck className="w-4 h-4 text-amber-400" />
-              <span>Confirm & Lock Date Slot</span>
+              <span>Request This Date</span>
             </button>
           </div>
         </form>

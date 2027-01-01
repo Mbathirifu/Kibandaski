@@ -28,7 +28,7 @@ export const PostOrderFeedback: React.FC<PostOrderFeedbackProps> = ({
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   const mainDishName =
-    order.items[0]?.menuItem.name || 'Kibandaksi Campus Meal';
+    order.items[0]?.menuItem.name || 'Kibandaski Campus Meal';
 
   const [chosenDish, setChosenDish] = useState(mainDishName);
 

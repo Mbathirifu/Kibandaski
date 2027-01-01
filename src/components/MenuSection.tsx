@@ -342,7 +342,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
             <div className="p-5 space-y-4 max-h-[60vh] overflow-y-auto">
               <div>
                 <label className="text-xs font-bold text-stone-800 block mb-2">
-                  Upgrade your dish with Kibandaksi staples:
+                  Upgrade your dish with Kibandaski staples:
                 </label>
                 <div className="space-y-2">
                   {customizingItem.customizations.map((opt) => {

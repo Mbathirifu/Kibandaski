@@ -128,7 +128,7 @@ export const getOrderStatusProgress = (
         remainingMinutes: 0,
         remainingText: 'Order Picked Up (0 mins)',
         stageName: 'Order Completed',
-        stageDescription: 'Meal collected. Enjoy your Kibandaksi feast!',
+        stageDescription: 'Meal collected. Enjoy your Kibandaski feast!',
         gradientClass: 'from-emerald-600 to-teal-700',
         accentBg: 'bg-emerald-100 border-emerald-300 text-emerald-950',
         accentText: 'text-emerald-800',
@@ -562,7 +562,7 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
               <div className="text-3xl sm:text-4xl font-black font-display tracking-tight text-white flex items-center gap-3">
                 <span>{displayOrder.tokenNumber}</span>
                 <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-black/40 text-orange-200 border border-orange-900/60">
-                  {displayOrder.paymentMethod === 'mpesa' ? 'M-PESA PAID' : 'CASH AT COUNTER'}
+                  {displayOrder.paymentMethod === 'mpesa' ? `M-PESA · ${displayOrder.mpesaReceipt || 'CODE PENDING'}` : 'CASH AT COUNTER'}
                 </span>
               </div>
             </div>
@@ -940,7 +940,7 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
 
             {displayOrder.mpesaReceipt && (
               <div className="text-[11px] text-emerald-800 font-mono bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
-                M-Pesa Trans ID: {displayOrder.mpesaReceipt} · Account: Kibandaksi
+                M-Pesa code: {displayOrder.mpesaReceipt} · Kitchen confirms payment on the Till
               </div>
             )}
 
@@ -1725,7 +1725,7 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
                                   </span>
                                   <span className="text-stone-300">·</span>
                                   <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                                    {ord.paymentMethod === 'mpesa' ? 'M-Pesa Verified' : 'Cash at Counter'}
+                                    {ord.paymentMethod === 'mpesa' ? 'M-Pesa Till' : 'Cash at Counter'}
                                   </span>
                                   {ord.hasFeedback && ord.feedbackRating && (
                                     <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 flex items-center gap-1">

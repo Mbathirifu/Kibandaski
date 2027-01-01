@@ -3,8 +3,8 @@ import { ChefHat, Calendar, MessageSquare, Star, Award, Users, CheckCircle2, Fla
 import { Chef, ChefBooking } from '../types';
 import { CHEFS_DATA } from '../data/mockData';
 import { ChefCalendarModal } from './ChefCalendarModal';
-import { ChefChatModal } from './ChefChatModal';
 import { sounds } from '../services/sound';
+import { chefEnquiryWhatsAppUrl, chefBookingWhatsAppUrl } from '../data/vendor';
 
 interface PrivateChefPageProps {
   chefBookings: ChefBooking[];
@@ -16,7 +16,6 @@ export const PrivateChefPage: React.FC<PrivateChefPageProps> = ({
   onBookingConfirmed,
 }) => {
   const [selectedChefForCalendar, setSelectedChefForCalendar] = useState<Chef | null>(null);
-  const [selectedChefForChat, setSelectedChefForChat] = useState<Chef | null>(null);
 
   const handleOpenCalendar = (chef: Chef) => {
     setSelectedChefForCalendar(chef);
@@ -24,7 +23,7 @@ export const PrivateChefPage: React.FC<PrivateChefPageProps> = ({
   };
 
   const handleOpenChat = (chef: Chef) => {
-    setSelectedChefForChat(chef);
+    window.open(chefEnquiryWhatsAppUrl(chef.name), '_blank', 'noopener');
     sounds.playTap();
   };
 
@@ -38,18 +37,18 @@ export const PrivateChefPage: React.FC<PrivateChefPageProps> = ({
             <span>Sunset Banquets & Private Dining on Demand</span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-black font-display tracking-tight text-white">
-            Bring a Kibandaksi Master Chef to your hostel bash or sunset rooftop sherehe.
+            Bring a Kibandaski Master Chef to your hostel bash or sunset rooftop sherehe.
           </h1>
           <p className="text-orange-100/90 text-xs sm:text-sm leading-relaxed">
-            Need catering for a campus graduation, tech startup hackathon, or golden-hour Nyama Choma chillout? Book certified culinary pros with our anti-double-booking live calendar and chat directly about spices and menus.
+            Need catering for a campus graduation, tech startup hackathon, or golden-hour Nyama Choma chillout? Request your date and time slot, then chat with us on WhatsApp about spices and menus.
           </p>
 
           <div className="flex flex-wrap gap-2 pt-2 text-xs text-orange-200">
             <span className="bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-md border border-orange-500/30">
-              📅 Guaranteed Anti-Double-Booking Calendar
+              📅 Choose your date &amp; time slot
             </span>
             <span className="bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-md border border-orange-500/30">
-              💬 Direct 1-on-1 Secure Messaging
+              💬 Ask questions on WhatsApp
             </span>
             <span className="bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-md border border-orange-500/30 text-amber-300 font-semibold">
               🔥 From KES 550 per person
@@ -67,9 +66,9 @@ export const PrivateChefPage: React.FC<PrivateChefPageProps> = ({
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-stone-900 text-sm flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>Your Confirmed Chef Bookings ({chefBookings.length})</span>
+              <span>Your Chef Booking Requests ({chefBookings.length})</span>
             </h3>
-            <span className="text-xs text-emerald-800 font-semibold">Calendar Locked</span>
+            <span className="text-xs text-emerald-800 font-semibold">Chef confirms on WhatsApp</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -92,6 +91,13 @@ export const PrivateChefPage: React.FC<PrivateChefPageProps> = ({
                 <div className="text-[11px] text-stone-500">
                   Client: {b.customerName} ({b.customerPhone})
                 </div>
+                <button
+                  type="button"
+                  onClick={() => window.open(chefBookingWhatsAppUrl(b), '_blank', 'noopener')}
+                  className="mt-1 w-full py-2 rounded-lg bg-[#25D366] hover:bg-[#20bd5a] text-stone-950 text-xs font-bold cursor-pointer"
+                >
+                  Send booking request on WhatsApp
+                </button>
               </div>
             ))}
           </div>
@@ -194,7 +200,7 @@ export const PrivateChefPage: React.FC<PrivateChefPageProps> = ({
                   className="py-2.5 px-3 rounded-xl border border-stone-300 hover:bg-stone-100 text-stone-800 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <MessageSquare className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Direct Chat</span>
+                  <span>Ask on WhatsApp</span>
                 </button>
 
                 <button
@@ -219,18 +225,11 @@ export const PrivateChefPage: React.FC<PrivateChefPageProps> = ({
           onBookingConfirmed={(booking) => {
             onBookingConfirmed(booking);
             setSelectedChefForCalendar(null);
+            window.open(chefBookingWhatsAppUrl(booking), '_blank', 'noopener');
           }}
         />
       )}
 
-      {/* Direct Chat Modal */}
-      {selectedChefForChat && (
-        <ChefChatModal
-          chef={selectedChefForChat}
-          isOpen={!!selectedChefForChat}
-          onClose={() => setSelectedChefForChat(null)}
-        />
-      )}
     </section>
   );
 };

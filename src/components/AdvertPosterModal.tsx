@@ -9,6 +9,7 @@ interface AdvertPosterModalProps {
 
 export const AdvertPosterModal: React.FC<AdvertPosterModalProps> = ({ isOpen, onClose }) => {
   const [copied, setCopied] = useState(false);
+  const siteUrl = typeof window !== 'undefined' ? window.location.origin : '';
 
   if (!isOpen) return null;
 
@@ -19,7 +20,7 @@ export const AdvertPosterModal: React.FC<AdvertPosterModalProps> = ({ isOpen, on
 
   const handleCopyText = () => {
     sounds.playTap();
-    const promoText = `🔥 KARIBU KIBANDASKI - THE CAMPUS FOOD SPOT! 🥞\n\nCraving hot, flaky layered chapatis and rich beef stew between lectures?\nSkip the long counter lines! Order ahead on Kibandaski, get your token, and pick up in 8 minutes!\n\n🌟 Combos:\n• Chapo Ndengu Feast: KES 130\n• Tender Beef Stew + 2 Chapos: KES 280\n• Maharagwe Power: KES 120\n• Fresh Hass Avocado: KES 30\n\n⚡ Pay securely via M-Pesa & collect at Student Center or Science Complex!\nOrder now and earn Chapo Loyalty Points!`;
+    const promoText = `🔥 KARIBU KIBANDASKI - THE CAMPUS FOOD SPOT! 🥞\n\nCraving hot, flaky layered chapatis and rich beef stew between lectures?\nSkip the long counter lines! Order ahead on Kibandaski, get your token, and pick up in 8 minutes!\n\n🌟 Combos:\n• Chapo Ndengu Feast: KES 130\n• Tender Beef Stew + 2 Chapos: KES 280\n• Maharagwe Power: KES 120\n• Fresh Hass Avocado: KES 30\n\n⚡ Pay securely via M-Pesa & collect at Student Center or Science Complex!\nOrder now and earn Chapo Loyalty Points!\n\n🔗 ${siteUrl}`;
 
     navigator.clipboard.writeText(promoText).then(() => {
       setCopied(true);
@@ -107,7 +108,13 @@ export const AdvertPosterModal: React.FC<AdvertPosterModalProps> = ({ isOpen, on
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/src/assets/images/kibandaski_poster_art_1791965522724.jpg';
+                  const img = e.target as HTMLImageElement;
+                  if (img.dataset.fallbackTried) {
+                    img.style.display = 'none';
+                  } else {
+                    img.dataset.fallbackTried = 'true';
+                    img.src = '/src/assets/images/kibandaski_poster_art_1791965522724.jpg';
+                  }
                 }}
               />
               <div className="absolute top-3 right-3 bg-emerald-600 text-white font-black text-xs px-3 py-1.5 rounded-xl border border-emerald-300 shadow-lg">
@@ -191,11 +198,11 @@ export const AdvertPosterModal: React.FC<AdvertPosterModalProps> = ({ isOpen, on
                   <p className="text-[11px] text-stone-300">1. Open Kibandaski app ➔ 2. Pay via M-Pesa ➔ 3. Pick up with Token</p>
                   <p className="text-[10px] text-orange-400 font-medium">📍 Student Center Food Court · Science Complex Quad</p>
                 </div>
-                <div className="bg-white p-2 rounded-xl text-stone-950 text-center shrink-0">
-                  <div className="w-16 h-16 bg-stone-950 rounded-lg flex items-center justify-center text-white font-black text-xl">
-                    K
+                <div className="bg-white px-3 py-2 rounded-xl text-stone-950 text-center shrink-0">
+                  <div className="text-[9px] font-black text-orange-600 uppercase">Order online</div>
+                  <div className="text-[11px] font-black break-all max-w-[9rem]">
+                    {siteUrl.replace(/^https?:\/\//, '')}
                   </div>
-                  <div className="text-[9px] font-black text-orange-600 mt-1 uppercase">Scan to Order</div>
                 </div>
               </div>
             </div>
@@ -217,7 +224,7 @@ export const AdvertPosterModal: React.FC<AdvertPosterModalProps> = ({ isOpen, on
 
         {/* Modal Footer */}
         <div className="p-3 bg-stone-950 border-t border-stone-800 flex items-center justify-between text-xs text-stone-400 shrink-0">
-          <span>Artifact saved at: <code className="text-orange-400">kibandaski_advert_poster.html</code></span>
+          <span>Tip: tap Print / PDF, then choose "Save as PDF"</span>
           <button
             type="button"
             onClick={onClose}

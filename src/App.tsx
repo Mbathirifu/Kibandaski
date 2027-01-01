@@ -41,6 +41,7 @@ import {
   saveChefBooking,
 } from './services/storage';
 import { PICKUP_LOCATIONS } from './data/mockData';
+import { VENDOR_LINES, MPESA_TILL_NUMBER, formatPhoneDisplay } from './data/vendor';
 import { sounds } from './services/sound';
 import { notifications } from './services/notifications';
 
@@ -288,12 +289,12 @@ export default function App() {
       userName: `Verified Diner (${activeOrder?.tokenNumber || 'Order'})`,
       userType: 'Uni Student',
       affiliation: selectedLocation.nickname,
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+      avatar: '',
       rating,
-      dishName: dishName || 'Kibandaksi Campus Meal',
+      dishName: dishName || 'Kibandaski Campus Meal',
       date: 'Just now',
       comment: comment || `Rated ${rating}/5 stars. ${tags.join(', ')}`,
-      metrics: { taste: rating, portion: rating, value: 5.0, hygiene: 5.0 },
+      metrics: { taste: rating, portion: rating, value: rating, hygiene: rating },
       likes: 1,
       isVerifiedDiner: true,
       tags: tags.length > 0 ? tags : ['Fresh from Jiko', 'Verified Order'],
@@ -635,7 +636,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Authentic Nairobi Sunset Kibandaksi Footer */}
+      {/* Authentic Nairobi Sunset Kibandaski Footer */}
       <footer className="mt-16 bg-gradient-to-br from-[#1a0c1e] via-[#2a0e20] to-[#120815] border-t border-orange-950/80 text-orange-200/80 py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="space-y-3">
@@ -644,14 +645,14 @@ export default function App() {
                 K
               </div>
               <span className="font-extrabold text-xl tracking-tight text-white font-display">
-                KIBANDAKSI
+                KIBANDASKI
               </span>
             </div>
             <p className="text-xs text-orange-200/70 leading-relaxed">
               Sunset street-gourmet dining redefined for Nairobi university students and young professionals. Low budget, high hygiene, golden-hour flavors.
             </p>
             <div className="text-[11px] text-amber-300 font-mono font-semibold">
-              Lipa na M-Pesa Till: 589201 · Cash on Pickup
+              Lipa na M-Pesa Till: {MPESA_TILL_NUMBER} · Cash on Pickup
             </div>
           </div>
 
@@ -694,11 +695,15 @@ export default function App() {
             <p className="text-xs text-orange-200/70 mb-2">
               For campus bulk hostel orders, student event sponsorships, or private chef consultations:
             </p>
-            <div className="text-xs font-mono font-bold text-amber-300">
-              +254 712 901 445 / +254 720 445 889
+            <div className="text-xs font-mono font-bold text-amber-300 space-y-1">
+              {VENDOR_LINES.map((line) => (
+                <a key={line.number} href={`tel:+${line.number}`} className="block hover:text-amber-200">
+                  {line.label}: {formatPhoneDisplay(line.number)}
+                </a>
+              ))}
             </div>
             <div className="text-[11px] text-orange-400/60 mt-2">
-              © {new Date().getFullYear()} Kibandaksi Kenya. All rights reserved.
+              © {new Date().getFullYear()} Kibandaski Kenya. All rights reserved.
             </div>
           </div>
         </div>

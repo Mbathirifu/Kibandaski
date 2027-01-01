@@ -24,8 +24,8 @@ export const LoyaltyClub: React.FC<LoyaltyClubProps> = ({
     loyaltyPoints >= 500
       ? { name: 'Bazuu Mkuu (VIP Diner)', next: 'Maximum Tier Reached', progress: 100, color: 'text-amber-500' }
       : loyaltyPoints >= 200
-      ? { name: 'Kibandaksi Regular', next: `${500 - loyaltyPoints} pts to Bazuu Mkuu`, progress: ((loyaltyPoints - 200) / 300) * 100, color: 'text-emerald-500' }
-      : { name: 'Freshman Diner', next: `${200 - loyaltyPoints} pts to Kibandaksi Regular`, progress: (loyaltyPoints / 200) * 100, color: 'text-stone-700' };
+      ? { name: 'Kibandaski Regular', next: `${500 - loyaltyPoints} pts to Bazuu Mkuu`, progress: ((loyaltyPoints - 200) / 300) * 100, color: 'text-emerald-500' }
+      : { name: 'Freshman Diner', next: `${200 - loyaltyPoints} pts to Kibandaski Regular`, progress: (loyaltyPoints / 200) * 100, color: 'text-stone-700' };
 
   const handleRedeem = (reward: LoyaltyReward) => {
     if (loyaltyPoints < reward.pointsCost) return;
@@ -44,7 +44,7 @@ export const LoyaltyClub: React.FC<LoyaltyClubProps> = ({
   };
 
   const handleCopyReferral = () => {
-    navigator.clipboard.writeText('https://kibandaksi.ke/join?ref=CHOMA254');
+    navigator.clipboard.writeText(window.location.origin);
     setCopiedCode(true);
     sounds.playTap();
     setTimeout(() => setCopiedCode(false), 2500);
@@ -67,19 +67,9 @@ export const LoyaltyClub: React.FC<LoyaltyClubProps> = ({
             </h1>
             
             <p className="text-orange-100/90 text-xs sm:text-sm leading-relaxed max-w-xl">
-              Every meal at Kibandaksi earns you Chapo Points. Earn 10 points for every KES 100 spent. Redeem points for free avocados, extra flaky chapos, or power bowl discounts.
+              Every meal at Kibandaski earns you Chapo Points. Earn 10 points for every KES 100 spent. Redeem points for free avocados, extra flaky chapos, or power bowl discounts.
             </p>
 
-            {/* Streak Tracker */}
-            <div className="pt-2 flex items-center gap-3">
-              <div className="flex items-center gap-1.5 bg-black/40 border border-orange-500/40 px-3 py-1.5 rounded-xl text-xs text-amber-300 font-semibold backdrop-blur-md">
-                <Flame className="w-4 h-4 text-orange-400 animate-bounce" />
-                <span>4-Day Campus Lunch Streak!</span>
-              </div>
-              <span className="text-xs text-orange-200/80 hidden sm:inline">
-                Order tomorrow for +50 bonus points
-              </span>
-            </div>
           </div>
 
           {/* Points & Tier Meter */}
@@ -207,7 +197,7 @@ export const LoyaltyClub: React.FC<LoyaltyClubProps> = ({
             Invite Your Hostel Roommate or Office Colleague
           </h3>
           <p className="text-xs text-stone-600 max-w-lg">
-            Share your unique referral code. When they order their first Chapo Dondo or Power Bowl, you both get 50 bonus Chapo Points!
+            Tell your hostel roommate or office colleague about Kibandaski. Copy the link and share it on WhatsApp.
           </p>
         </div>
 
@@ -223,7 +213,7 @@ export const LoyaltyClub: React.FC<LoyaltyClubProps> = ({
           ) : (
             <>
               <Copy className="w-4 h-4 text-amber-400" />
-              <span>Copy Campus Link (CHOMA254)</span>
+              <span>Copy Campus Link</span>
             </>
           )}
         </button>

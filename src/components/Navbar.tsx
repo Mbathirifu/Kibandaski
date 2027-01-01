@@ -85,7 +85,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="min-w-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="font-extrabold text-base sm:text-2xl tracking-tight text-stone-900 font-display truncate min-w-0">
-                    KIBANDAKSI
+                    KIBANDASKI
                   </span>
                   <span className="text-[10px] uppercase font-bold tracking-widest text-orange-700 bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200 hidden sm:inline-block">
                     Sunset Gourmet
