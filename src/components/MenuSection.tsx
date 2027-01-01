@@ -151,7 +151,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
         </div>
 
         {/* Quick Budget Slider & Offline status notes */}
-        <div className="flex items-center justify-between text-xs text-stone-500 px-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-stone-500 px-1">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="w-3.5 h-3.5 text-orange-500" />
             <span>Budget Ceiling:</span>
@@ -303,7 +303,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                           onAddToCart(item);
                           sounds.playTap();
                         }}
-                        className="flex items-center gap-1 bg-gradient-to-r from-stone-900 via-stone-850 to-stone-900 hover:from-orange-600 hover:to-rose-600 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer shadow-xs active:scale-95"
+                        className="flex items-center gap-1 bg-gradient-to-r from-stone-900 to-stone-900 hover:from-orange-600 hover:to-rose-600 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer shadow-xs active:scale-95"
                         title="Add to order bag"
                       >
                         <Plus className="w-3.5 h-3.5 text-orange-400" />

@@ -411,7 +411,7 @@ export default function App() {
   const checkoutTotal = Math.max(0, cartSubtotal - discountAmount);
 
   return (
-    <div className="min-h-screen bg-stone-50 flex flex-col justify-between selection:bg-amber-200 selection:text-stone-900 font-sans">
+    <div className="min-h-screen bg-stone-50 flex flex-col justify-between overflow-x-clip selection:bg-amber-200 selection:text-stone-900 font-sans">
       <div>
         {/* Offline & Connectivity Header Bar */}
         <OfflineBanner
