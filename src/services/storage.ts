@@ -15,180 +15,8 @@ const STORAGE_KEYS = {
   CALENDAR_SLOTS: 'kb_calendar_slots_v1',
 };
 
-export const SAMPLE_HISTORICAL_ORDERS: Order[] = [
-  {
-    id: 'ord-sample-prev-1',
-    tokenNumber: 'KB-192',
-    items: [
-      {
-        id: 'kb-01-opt-avo',
-        menuItem: INITIAL_MENU_ITEMS[0],
-        quantity: 1,
-        customizations: [
-          { id: 'opt-avo', name: 'Fresh Hass Avocado Slice', price: 30 },
-        ],
-        unitPrice: 160,
-      },
-      {
-        id: 'kb-02-opt-mayo',
-        menuItem: INITIAL_MENU_ITEMS[1],
-        quantity: 1,
-        customizations: [
-          { id: 'opt-mayo', name: 'House Herb Garlic Mayo', price: 15 },
-        ],
-        unitPrice: 155,
-      },
-    ],
-    totalAmount: 315,
-    discountAmount: 0,
-    paymentMethod: 'mpesa',
-    paymentStatus: 'completed',
-    mpesaReceipt: 'QJD8291KL0',
-    mpesaPhone: '0712***445',
-    locationId: PICKUP_LOCATIONS[0].id,
-    locationName: PICKUP_LOCATIONS[0].name,
-    status: 'ready',
-    createdAt: Date.now() - 3600 * 1000 * 3, // October 2026 (today)
-    readyEtaMinutes: 0,
-    pointsEarned: 35,
-    hasFeedback: true,
-    feedbackRating: 5,
-    feedbackText: 'Flaky chapos and super fresh avocado, ready in 4 minutes!',
-  },
-  {
-    id: 'ord-sample-prev-2',
-    tokenNumber: 'KB-181',
-    items: [
-      {
-        id: 'kb-03-item',
-        menuItem: INITIAL_MENU_ITEMS[2],
-        quantity: 1,
-        customizations: [],
-        unitPrice: 280,
-      },
-      {
-        id: 'kb-01-item',
-        menuItem: INITIAL_MENU_ITEMS[0],
-        quantity: 1,
-        customizations: [],
-        unitPrice: 130,
-      },
-    ],
-    totalAmount: 410,
-    discountAmount: 0,
-    paymentMethod: 'mpesa',
-    paymentStatus: 'completed',
-    mpesaReceipt: 'QKM7190XX4',
-    mpesaPhone: '0712***445',
-    locationId: PICKUP_LOCATIONS[1]?.id || PICKUP_LOCATIONS[0].id,
-    locationName: PICKUP_LOCATIONS[1]?.name || PICKUP_LOCATIONS[0].name,
-    status: 'picked_up',
-    createdAt: Date.now() - 86400 * 1000 * 6, // October 2026 (6 days ago)
-    readyEtaMinutes: 0,
-    pointsEarned: 45,
-    notes: 'Extra kachumbari on the side please',
-    hasFeedback: true,
-    feedbackRating: 5,
-    feedbackText: 'Tender beef and warm flaky chapo. Top tier campus fuel!',
-  },
-  {
-    id: 'ord-sample-prev-3',
-    tokenNumber: 'KB-144',
-    items: [
-      {
-        id: 'kb-02-item-multi',
-        menuItem: INITIAL_MENU_ITEMS[1],
-        quantity: 2,
-        customizations: [{ id: 'opt-avo', name: 'Fresh Hass Avocado Slice', price: 30 }],
-        unitPrice: 170,
-      },
-      {
-        id: 'kb-01-item-solo',
-        menuItem: INITIAL_MENU_ITEMS[0],
-        quantity: 1,
-        customizations: [],
-        unitPrice: 130,
-      },
-    ],
-    totalAmount: 470,
-    discountAmount: 0,
-    paymentMethod: 'cash',
-    paymentStatus: 'completed',
-    locationId: PICKUP_LOCATIONS[0].id,
-    locationName: PICKUP_LOCATIONS[0].name,
-    status: 'picked_up',
-    createdAt: Date.now() - 86400 * 1000 * 24, // September 2026 (24 days ago)
-    readyEtaMinutes: 0,
-    pointsEarned: 40,
-    hasFeedback: true,
-    feedbackRating: 4,
-    feedbackText: 'Super convenient rolex pickup between study sessions.',
-  },
-  {
-    id: 'ord-sample-prev-4',
-    tokenNumber: 'KB-126',
-    items: [
-      {
-        id: 'kb-03-bulk',
-        menuItem: INITIAL_MENU_ITEMS[2],
-        quantity: 2,
-        customizations: [],
-        unitPrice: 280,
-      },
-    ],
-    totalAmount: 560,
-    discountAmount: 0,
-    paymentMethod: 'mpesa',
-    paymentStatus: 'completed',
-    mpesaReceipt: 'PKL3321MN9',
-    mpesaPhone: '0712***445',
-    locationId: PICKUP_LOCATIONS[0].id,
-    locationName: PICKUP_LOCATIONS[0].name,
-    status: 'picked_up',
-    createdAt: Date.now() - 86400 * 1000 * 32, // September 2026 (32 days ago)
-    readyEtaMinutes: 0,
-    pointsEarned: 60,
-    allergyNotes: 'No coriander / dania in stew please',
-    hasFeedback: true,
-    feedbackRating: 5,
-    feedbackText: 'Huge portion size, fed both me and my project group mate.',
-  },
-  {
-    id: 'ord-sample-prev-5',
-    tokenNumber: 'KB-088',
-    items: [
-      {
-        id: 'kb-01-august',
-        menuItem: INITIAL_MENU_ITEMS[0],
-        quantity: 2,
-        customizations: [{ id: 'opt-soup', name: 'Rich Bone Broth Gravy Shot', price: 20 }],
-        unitPrice: 150,
-      },
-      {
-        id: 'kb-02-august',
-        menuItem: INITIAL_MENU_ITEMS[1],
-        quantity: 1,
-        customizations: [],
-        unitPrice: 140,
-      },
-    ],
-    totalAmount: 440,
-    discountAmount: 0,
-    paymentMethod: 'mpesa',
-    paymentStatus: 'completed',
-    mpesaReceipt: 'MGA7712BV1',
-    mpesaPhone: '0712***445',
-    locationId: PICKUP_LOCATIONS[0].id,
-    locationName: PICKUP_LOCATIONS[0].name,
-    status: 'picked_up',
-    createdAt: Date.now() - 86400 * 1000 * 62, // August 2026 (62 days ago)
-    readyEtaMinutes: 0,
-    pointsEarned: 45,
-    hasFeedback: true,
-    feedbackRating: 5,
-    feedbackText: 'First time trying Kibandaksi, instantly hooked!',
-  },
-];
+// No sample orders: every customer starts with an empty order history
+export const SAMPLE_HISTORICAL_ORDERS: Order[] = [];
 
 // Pre-populate defaults if empty
 export const initializeStorage = () => {
@@ -201,7 +29,7 @@ export const initializeStorage = () => {
     localStorage.setItem(STORAGE_KEYS.LOCATIONS_CACHE, JSON.stringify(PICKUP_LOCATIONS));
   }
   if (!localStorage.getItem(STORAGE_KEYS.LOYALTY_POINTS)) {
-    localStorage.setItem(STORAGE_KEYS.LOYALTY_POINTS, '380'); // Starting loyalty balance for demonstration
+    localStorage.setItem(STORAGE_KEYS.LOYALTY_POINTS, '0'); // New customers start at zero
   }
   if (!localStorage.getItem(STORAGE_KEYS.REVIEWS)) {
     localStorage.setItem(STORAGE_KEYS.REVIEWS, JSON.stringify(REVIEWS_DATA));
@@ -221,7 +49,7 @@ export const initializeStorage = () => {
         id: 'msg-init-1',
         sender: 'chef',
         chefId: 'chef-01',
-        text: 'Niaje! I am Chef Juma. Welcome to Kibandaksi Private Dining. Planning a campus sherehe, graduation party, or intimate Swahili feast? Tell me your date, crowd size, and favorite spices!',
+        text: 'Niaje! I am Chef Juma. Welcome to Kibandaski Private Dining. Planning a campus sherehe, graduation party, or intimate Swahili feast? Tell me your date, crowd size, and favorite spices!',
         timestamp: '10:15 AM',
         read: true,
       },
@@ -266,9 +94,9 @@ export const updateCachedMenu = (items: MenuItem[]) => {
 export const getLoyaltyPoints = (): number => {
   try {
     const val = localStorage.getItem(STORAGE_KEYS.LOYALTY_POINTS);
-    return val ? parseInt(val, 10) : 380;
+    return val ? parseInt(val, 10) : 0;
   } catch {
-    return 380;
+    return 0;
   }
 };
 

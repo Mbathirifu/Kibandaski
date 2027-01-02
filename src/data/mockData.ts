@@ -1,4 +1,8 @@
 import { MenuItem, PickupLocation, Review, Chef, LoyaltyReward, CalendarSlot } from '../types';
+import { VENDOR_LINES, formatPhoneDisplay } from './vendor';
+
+// Customers see the real kitchen number on every hub until each hub has its own line
+const KITCHEN_PHONE = formatPhoneDisplay(VENDOR_LINES[0].number);
 
 export const INITIAL_MENU_ITEMS: MenuItem[] = [
   {
@@ -157,7 +161,7 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
   },
   {
     id: 'kb-08',
-    name: 'Githeri ',
+    name: 'Githeri',
     swahiliName: 'Githeri ya Kukaanga na Karoti',
     tagline: 'Soft-boiled maize & kidney beans pan-fried to perfection',
     price: 150,
@@ -172,7 +176,7 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
     customizations: [
       { id: 'opt-beef-cubes', name: 'Add Pan-fried Beef Strips', price: 70 },
       { id: 'opt-spinach', name: 'Side Sautéed Spinach', price: 30 },
-      { id: 'opt-avo', name: ' Fresh Hass Avocado Slice', price: 20 }
+      { id: 'opt-avo', name: 'Fresh Hass Avocado Slice', price: 20 }
     ],
   },
   {
@@ -218,7 +222,7 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
 export const PICKUP_LOCATIONS: PickupLocation[] = [
   {
     id: 'loc-cbd',
-    name: 'Kibandaksi CBD / University Way',
+    name: 'Kibandaski CBD / University Way',
     nickname: 'Campus Gate Flagship',
     address: 'University Way, Opposite UoN Main Campus Great Court Gate',
     hub: 'CBD / University Way',
@@ -230,12 +234,12 @@ export const PICKUP_LOCATIONS: PickupLocation[] = [
     operatingHours: '7:00 AM – 9:30 PM (Mon - Sat)',
     crowdLevel: 'Brisk (5 min wait)',
     isOpen: true,
-    phone: '+254 712 901 445',
+    phone: KITCHEN_PHONE,
     popularWith: 'UoN Students, CBD Interns & Legal Trainees',
   },
   {
     id: 'loc-westlands',
-    name: 'Kibandaksi Westlands Tech Node',
+    name: 'Kibandaski Westlands Tech Node',
     nickname: 'Silicon Savannah Spot',
     address: 'Woodvale Grove, Behind Sarit Centre / Near The Oval',
     hub: 'Westlands Tech Hub',
@@ -247,12 +251,12 @@ export const PICKUP_LOCATIONS: PickupLocation[] = [
     operatingHours: '7:30 AM – 10:00 PM (Daily)',
     crowdLevel: 'Moderate',
     isOpen: true,
-    phone: '+254 720 445 889',
+    phone: KITCHEN_PHONE,
     popularWith: 'Software Engineers, Fintech Analysts & Designers',
   },
   {
     id: 'loc-kilimani',
-    name: 'Kibandaksi Kilimani Young Pros',
+    name: 'Kibandaski Kilimani Young Pros',
     nickname: 'Argwings Kitchen',
     address: 'Argwings Kodhek Rd, 200m from Yaya Centre',
     hub: 'Kilimani Pros',
@@ -264,12 +268,12 @@ export const PICKUP_LOCATIONS: PickupLocation[] = [
     operatingHours: '8:00 AM – 10:30 PM (Daily)',
     crowdLevel: 'Low',
     isOpen: true,
-    phone: '+254 733 112 344',
+    phone: KITCHEN_PHONE,
     popularWith: 'Agencies, Remote Workers & Fitness Buffs',
   },
   {
     id: 'loc-juja',
-    name: 'Kibandaksi Juja Campus Base',
+    name: 'Kibandaski Juja Campus Base',
     nickname: 'JKUAT Gate A Joint',
     address: 'Superhighway Student Walkway, Gate A, JKUAT',
     hub: 'Juja Campus',
@@ -281,12 +285,12 @@ export const PICKUP_LOCATIONS: PickupLocation[] = [
     operatingHours: '6:30 AM – 11:00 PM (Mon - Sun)',
     crowdLevel: 'Brisk (5 min wait)',
     isOpen: true,
-    phone: '+254 719 883 201',
+    phone: KITCHEN_PHONE,
     popularWith: 'JKUAT Engineering, Tech & Agriculture Students',
   },
   {
     id: 'loc-ngong',
-    name: 'Kibandaksi Ngong Road Hub',
+    name: 'Kibandaski Ngong Road Hub',
     nickname: 'Adams & iHub Corner',
     address: 'Ngong Road, Junction near Adams Arcade & Bishop Magua Centre',
     hub: 'Ngong Rd Hub',
@@ -298,73 +302,13 @@ export const PICKUP_LOCATIONS: PickupLocation[] = [
     operatingHours: '7:00 AM – 9:00 PM (Mon - Sat)',
     crowdLevel: 'Low',
     isOpen: true,
-    phone: '+254 705 678 123',
+    phone: KITCHEN_PHONE,
     popularWith: 'Startup Incubators, Creatives & Daystar Students',
   },
 ];
 
-export const REVIEWS_DATA: Review[] = [
-  {
-    id: 'rev-01',
-    userName: 'Kev Mwangi',
-    userType: 'Uni Student',
-    affiliation: 'UoN 3rd Year Computer Science',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-    rating: 5,
-    dishName: 'Chapo Madondo Supreme + Avocado',
-    date: 'Yesterday at 1:45 PM',
-    comment: 'Bro, as a student who survives on student loans, this place is literally a lifesaver. The chapo has 8 flaky golden layers, no greasy oil aftertaste, and the dondo actually has thick coconut gravy instead of watery beans. 160 bob fully packed with avocado!',
-    metrics: { taste: 5.0, portion: 5.0, value: 5.0, hygiene: 4.9 },
-    likes: 47,
-    isVerifiedDiner: true,
-    tags: ['Huge Portions', 'Student Budget Hero', 'Clean Counter'],
-  },
-  {
-    id: 'rev-02',
-    userName: 'Faith Njeri',
-    userType: 'Young Professional',
-    affiliation: 'UI/UX Designer @ Westlands Tech Firm',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80',
-    rating: 5,
-    dishName: 'Beef Wet Fry & Brown Ugali Power Bowl',
-    date: '2 days ago',
-    comment: 'Finally someone solved lunch in Westlands without charging 1,200 KES! The beef wet fry is tender, zero gristle, perfectly caramelized red onions, and the brown ugali keeps me energized without an afternoon sugar crash. Ordered via M-Pesa and picked it up in 4 mins.',
-    metrics: { taste: 4.9, portion: 4.8, value: 5.0, hygiene: 5.0 },
-    likes: 38,
-    isVerifiedDiner: true,
-    tags: ['Office Lunch Favorite', 'Clean Packaging', 'Fast Pickup'],
-  },
-  {
-    id: 'rev-03',
-    userName: 'Brian Kiprop',
-    userType: 'Uni Student',
-    affiliation: 'JKUAT Engineering Club Chair',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
-    rating: 5,
-    dishName: 'Smokie Pasua Loaded Rolex',
-    date: '3 days ago',
-    comment: 'The Rolex here hits differently at 9 PM when labs finish. The double egg with coriander and sliced smokie wrapped in fresh hot chapo is pure joy. Best 140 bob in Juja. We even booked Chef Juma for our end-of-semester tech barbecue!',
-    metrics: { taste: 5.0, portion: 4.9, value: 5.0, hygiene: 4.8 },
-    likes: 62,
-    isVerifiedDiner: true,
-    tags: ['Late Night Gem', 'Authentic Taste'],
-  },
-  {
-    id: 'rev-04',
-    userName: 'Amina Hassan',
-    userType: 'Techie',
-    affiliation: 'Data Analyst @ Kilimani Coworking',
-    avatar: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=200&q=80',
-    rating: 4,
-    dishName: 'Coastal Swahili Beef Pilau Royale',
-    date: '4 days ago',
-    comment: 'Coming from Mombasa, I am super picky with Pilau. Kibandaksi actually uses whole cumin and true cardamom pods without dumping artificial coloring. Potatoes were melt-in-the-mouth soft and kachumbari was icy crisp.',
-    metrics: { taste: 4.8, portion: 4.7, value: 4.9, hygiene: 4.9 },
-    likes: 29,
-    isVerifiedDiner: true,
-    tags: ['Authentic Swahili', 'Fresh Spices'],
-  },
-];
+// No sample reviews: the Reviews page starts empty and fills with real diner reviews
+export const REVIEWS_DATA: Review[] = [];
 
 export const CHEFS_DATA: Chef[] = [
   {
@@ -477,44 +421,8 @@ export const CHEFS_DATA: Chef[] = [
   },
 ];
 
-export const INITIAL_CALENDAR_SLOTS: Record<string, CalendarSlot[]> = {
-  'chef-01': [
-    { date: '2026-10-10', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: true, bookedBy: 'UoN Law Class Graduation' },
-    { date: '2026-10-10', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: false },
-    { date: '2026-10-11', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: false },
-    { date: '2026-10-11', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: true, bookedBy: 'Westlands Startup Chillout' },
-    { date: '2026-10-12', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: false },
-    { date: '2026-10-12', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: false },
-    { date: '2026-10-13', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: false },
-    { date: '2026-10-13', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: false },
-    { date: '2026-10-14', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: true, bookedBy: 'Kilimani Birthday Bash' },
-    { date: '2026-10-14', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: false },
-    { date: '2026-10-15', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: false },
-    { date: '2026-10-15', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: false },
-    { date: '2026-10-16', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: false },
-    { date: '2026-10-16', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: true, bookedBy: 'Tech Friday Bash' },
-  ],
-  'chef-02': [
-    { date: '2026-10-10', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: false },
-    { date: '2026-10-10', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: false },
-    { date: '2026-10-11', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: true, bookedBy: 'Family Reunion Lavington' },
-    { date: '2026-10-11', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: false },
-    { date: '2026-10-12', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: false },
-    { date: '2026-10-12', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: false },
-    { date: '2026-10-13', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: false },
-    { date: '2026-10-13', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: false },
-    { date: '2026-10-14', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: false },
-    { date: '2026-10-14', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: false },
-  ],
-  'chef-03': [
-    { date: '2026-10-10', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: true, bookedBy: 'JKUAT Alumni Braai' },
-    { date: '2026-10-10', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: true, bookedBy: 'Sarit Centre Rooftop Party' },
-    { date: '2026-10-11', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: false },
-    { date: '2026-10-11', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: false },
-    { date: '2026-10-12', timeSlot: 'lunch', label: '11:30 AM - 3:00 PM', isBooked: false },
-    { date: '2026-10-12', timeSlot: 'dinner', label: '5:30 PM - 9:30 PM', isBooked: false },
-  ],
-};
+// No pre-booked slots: bookings are created by customers
+export const INITIAL_CALENDAR_SLOTS: Record<string, CalendarSlot[]> = {};
 
 export const LOYALTY_REWARDS: LoyaltyReward[] = [
   {
@@ -548,13 +456,5 @@ export const LOYALTY_REWARDS: LoyaltyReward[] = [
     description: 'Instant discount on Beef Wet Fry, Pilau Royale, or Kienyeji Chicken.',
     category: 'discount',
     icon: '🎟️',
-  },
-  {
-    id: 'rew-skip-queue',
-    title: 'VIP Bazuu Queue-Skip Badge',
-    pointsCost: 350,
-    description: 'Walk straight to pickup window #1 at any Kibandaksi branch.',
-    category: 'vip-perk',
-    icon: '⚡',
   },
 ];

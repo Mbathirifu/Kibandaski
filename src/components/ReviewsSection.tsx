@@ -200,6 +200,16 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({ reviews, onAddRe
         </button>
       </div>
 
+      {/* Empty state */}
+      {filteredReviews.length === 0 && (
+        <div className="bg-white rounded-2xl border border-stone-200 p-8 text-center space-y-2">
+          <h3 className="font-bold text-stone-900 font-display">No reviews yet</h3>
+          <p className="text-xs sm:text-sm text-stone-500">
+            Be the first to review your meal. Tap &ldquo;Write a Diner Review&rdquo; above.
+          </p>
+        </div>
+      )}
+
       {/* Reviews Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {filteredReviews.map((rev) => {

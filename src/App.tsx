@@ -375,19 +375,20 @@ export default function App() {
     const rewardDefs: Record<string, { baseId: string; name: string }> = {
       'rew-avo': { baseId: 'kb-01', name: 'Free Avocado Slice (Chapo Club reward)' },
       'rew-chapo': { baseId: 'kb-06', name: 'Free Flaky Chapo (Chapo Club reward)' },
+      'rew-juice': { baseId: 'kb-09', name: 'Free Sugarcane Juice (Chapo Club reward)' },
     };
     const def = rewardDefs[reward.id];
-    if (def) {
-      const base = menuItems.find((m) => m.id === def.baseId) || menuItems[0];
-      if (!base) return;
-      handleAddToCart({
-        ...base,
-        id: `reward-${reward.id}`,
-        name: def.name,
-        price: 0,
-        customizations: [],
-      });
-    }
+    if (!def) return; // unknown reward: never take points for nothing
+
+    const base = menuItems.find((m) => m.id === def.baseId) || menuItems[0];
+    if (!base) return;
+    handleAddToCart({
+      ...base,
+      id: `reward-${reward.id}`,
+      name: def.name,
+      price: 0,
+      customizations: [],
+    });
 
     const nextPts = currentPts - reward.pointsCost;
     setLoyaltyPoints(nextPts);

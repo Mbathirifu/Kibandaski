@@ -17,7 +17,7 @@ export const buildOrderWhatsAppMessage = (order: Order): string => {
 
   const paymentText =
     order.paymentMethod === 'mpesa'
-      ? `M-Pesa Verified${order.mpesaReceipt ? ` (${order.mpesaReceipt})` : ''}`
+      ? `M-Pesa${order.mpesaReceipt ? ` (code ${order.mpesaReceipt})` : ''}`
       : 'Cash on Pickup';
 
   const statusEmoji: Record<string, string> = {
@@ -39,10 +39,10 @@ export const buildOrderWhatsAppMessage = (order: Order): string => {
 📋 *Order Summary:*
 ${itemsList}
 
-💰 *Total Paid/Due:* KES ${order.totalAmount} (${paymentText})${notesSection}
+💰 *Total:* KES ${order.totalAmount} (${paymentText})${notesSection}
 
 ✨ Track your fresh chapos live:
-https://ais-pre-wahnraepz5524f63q7y4yl-449493065962.europe-west2.run.app
+${typeof window !== 'undefined' ? window.location.origin : ''}
 
 _Karibu Tukule!_ 🥞🍲`;
 };
